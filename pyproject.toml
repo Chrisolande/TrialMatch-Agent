@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "trialmatch"
+version = "2.0.0"
+description = "Library-first, paper-grounded clinical trial matching & exploration harness (TrialGPT 2.0 + ClinAgent + CaMeL + ACE + LLM-as-Code)"
+authors = [{ name = "Chris Olande", email = "olandechris@gmail.com" }]
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.6.0",
+    "httpx>=0.28.0",
+    "hishel[async]>=0.1.5",
+    "tenacity>=9.0.0",
+    "json-repair>=0.35.0",
+    "pint>=0.24.0",
+    "jinja2>=3.1.4",
+    "duckdb>=1.1.0",
+    "fastmcp>=2.0.0",
+    "langgraph>=0.3.0",
+    "langchain>=0.3.0",
+    "langchain-core>=0.3.40",
+    "cryptography>=44.0.0",
+    "pycryptodome>=3.21.0",
+    "typer>=0.15.0",
+    "rich>=13.9.0",
+    "loguru>=0.7.3",
+    "opentelemetry-sdk>=1.29.0",
+    "opentelemetry-exporter-otlp>=1.29.0",
+    "rank-bm25>=0.2.2",
+]
+
+[project.scripts]
+trialmatch = "trialmatch.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "pytest-cov>=6.0.0",
+    "respx>=0.22.0",
+    "ruff>=0.9.0",
+    "mypy>=1.14.0",
+    "bandit>=1.8.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/trialmatch"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests", "evals"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "UP", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+disallow_untyped_defs = true
+warn_unused_ignores = true
+no_implicit_optional = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "--tb=short -q"
