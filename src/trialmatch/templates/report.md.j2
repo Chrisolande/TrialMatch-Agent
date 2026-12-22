@@ -1,0 +1,29 @@
+# Clinical Trial Match Report
+
+**Patient:** {{ patient.age }}-year-old {{ patient.sex }} | **Primary Condition:** {{ patient.primary_condition }}
+{% if patient.biomarkers %}**Biomarkers:** {{ patient.biomarkers | join(", ") }}{% endif %}
+
+## Summary
+
+- **Evaluated trials:** {{ fits | length }}
+- **Highly Recommended (>90):** {{ fits | selectattr("category", "equalto", "Highly Recommended") | list | length }}
+- **Possible Match (80–90):** {{ fits | selectattr("category", "equalto", "Possible Match") | list | length }}
+- **Low Fit (<80):** {{ fits | selectattr("category", "equalto", "Low Fit") | list | length }}
+
+{% if not fits %}
+No matching trials were found for the current profile.
+{% else %}
+## Ranked Recommendations
+
+{% for fit in fits %}
+### {{ loop.index }}. [{{ fit.nct_id }}] {{ fit.title or "Untitled Study" }}
+- **Category:** {{ fit.category }} | **Fit Score:** {{ fit.fit_score }}/100 | **Confidence:** {{ "%.2f"|format(fit.confidence) }}
+{% if fit.rationale %}- **Rationale:** {{ fit.rationale }}
+{% endif %}{% if fit.eligible_reasons %}- **Eligible signals:** {{ fit.eligible_reasons | join("; ") }}
+{% endif %}{% if fit.ineligible_reasons %}- **Ineligible signals:** {{ fit.ineligible_reasons | join("; ") }}
+{% endif %}{% if fit.missing_information %}- **Missing info (to verify in screening):** {{ fit.missing_information | join("; ") }}
+{% endif %}
+{% endfor %}
+{% endif %}
+
+> *Decision-support output only — verify all eligibility criteria directly with the study team before enrollment.*
