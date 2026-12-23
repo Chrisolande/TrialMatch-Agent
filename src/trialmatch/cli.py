@@ -20,11 +20,14 @@ from rich.console import Console
 
 from trialmatch.config import get_settings
 from trialmatch.gateway import LLMGateway
+from trialmatch.kaggle_runner import KaggleRunner
 from trialmatch.mcp_server import fetch_trials, mcp
 from trialmatch.models import PatientProfile, TrialFit
 from trialmatch.workflow import run_matching_pipeline
 
 app = typer.Typer(help="TrialMatch v2 — paper-grounded clinical trial matching harness")
+kaggle_app = typer.Typer(help="Manage Kaggle GPU kernel & free Ollama inference")
+app.add_typer(kaggle_app, name="kaggle")
 console = Console()
 
 _METADATA_IPS = {
@@ -139,6 +142,69 @@ def mcp_serve_cmd() -> None:
     """Start the FastMCP server over stdio transport."""
     configure_logging()
     mcp.run()
+
+
+@kaggle_app.command("status")
+def kaggle_status_cmd() -> None:
+    """Show active Kaggle kernel ID, redacted proxy URL, GPU info, and Ollama models."""
+    configure_logging()
+
+    async def _run() -> dict[str, Any]:
+        runner = KaggleRunner()
+        kernel_id = await runner.get_kernel_id()
+        gpu_info = await runner.check_gpu_status()
+        return {"proxy_url": runner.redacted_proxy_url, "kernel_id": kernel_id, **gpu_info}
+
+    info = asyncio.run(_run())
+    console.print_json(data=info)
+
+
+@kaggle_app.command("setup-ollama")
+def kaggle_setup_ollama_cmd(
+    model: str = typer.Option("qwen2.5:7b", "--model", help="Ollama model tag to pull on Kaggle GPU"),
+) -> None:
+    """Install/start Ollama inside the Kaggle GPU kernel and pull an open-source model."""
+    configure_logging()
+    info = asyncio.run(KaggleRunner().bootstrap_ollama(model=model))
+    console.print_json(data=info)
+
+
+@kaggle_app.command("exec")
+def kaggle_exec_cmd(
+    code: str = typer.Argument(..., help="Python snippet to execute in the remote Kaggle kernel"),
+) -> None:
+    """Execute Python remotely inside the Kaggle GPU kernel over Jupyter WebSocket."""
+    configure_logging()
+    result = asyncio.run(KaggleRunner().execute_code(code))
+    if result.stdout:
+        console.print(result.stdout, end="")
+    if result.stderr:
+        typer.echo(result.stderr, err=True, nl=False)
+    if not result.ok:
+        typer.echo(f"Remote error: {result.error}", err=True)
+        raise typer.Exit(code=1)
+
+
+@kaggle_app.command("push")
+def kaggle_push_cmd(
+    local_path: Path = typer.Argument(..., help="Local file path to upload"),
+    remote_path: str = typer.Argument(..., help="Destination path in Kaggle workspace"),
+) -> None:
+    """Upload a local file to the Kaggle kernel via Jupyter Contents API."""
+    configure_logging()
+    asyncio.run(KaggleRunner().push_file(local_path, remote_path))
+    console.print(f"Uploaded {local_path} -> {remote_path}")
+
+
+@kaggle_app.command("pull")
+def kaggle_pull_cmd(
+    remote_path: str = typer.Argument(..., help="Source path in Kaggle workspace"),
+    local_path: Path = typer.Argument(..., help="Local destination file path"),
+) -> None:
+    """Download a file from the Kaggle kernel via Jupyter Contents API."""
+    configure_logging()
+    out = asyncio.run(KaggleRunner().pull_file(remote_path, local_path))
+    console.print(f"Downloaded {remote_path} -> {out}")
 
 
 if __name__ == "__main__":

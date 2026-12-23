@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-LLMProvider = Literal["ollama", "openai", "anthropic", "deepseek", "google_genai"]
+LLMProvider = Literal["ollama", "kaggle", "openai", "anthropic", "deepseek", "google_genai"]
 PrivacyMode = Literal["blocked", "deidentified", "full_consent", "local_only"]
 
 
@@ -22,12 +22,18 @@ class Settings(BaseSettings):
 
     # Model & provider settings
     llm_provider: LLMProvider = "ollama"
+    ollama_base_url: str = "http://127.0.0.1:11434"
     fast_model: str = "llama3.1"
     reasoning_model: str = "llama3.1"
     llm_privacy_mode: PrivacyMode = "local_only"
     clinical_data_external_llm_consent: bool = False
     llm_timeout_seconds: float = 30.0
     llm_max_retries: int = 3
+
+    # Remote Kaggle GPU runner (zero-cost open-source models via Jupyter proxy)
+    kaggle_proxy_url: SecretStr = Field(default=SecretStr(""), repr=False)
+    kaggle_kernel_id: str = ""
+    kaggle_exec_timeout_seconds: float = 180.0
 
     # Provider secrets
     openai_api_key: SecretStr = Field(default=SecretStr(""), repr=False)

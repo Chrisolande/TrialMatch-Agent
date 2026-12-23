@@ -84,11 +84,39 @@ class LLMGateway:
     ) -> None:
         self._settings = settings or get_settings()
         self._caller = caller
+        self._kaggle_caller: RawCaller | None = None
 
     def _model_for_tier(self, tier: Literal["fast", "reasoning"]) -> str:
         return self._settings.fast_model if tier == "fast" else self._settings.reasoning_model
 
     async def _default_call(self, messages: list[dict[str, str]], model_name: str) -> str:
+        if self._settings.llm_provider == "kaggle":
+            if self._kaggle_caller is None:
+                from trialmatch.kaggle_runner import KaggleRunner, make_kaggle_ollama_caller
+
+                self._kaggle_caller = make_kaggle_ollama_caller(
+                    KaggleRunner(settings=self._settings)
+                )
+            return await self._kaggle_caller(messages, model_name)
+
+        if self._settings.llm_provider == "ollama":
+            url = f"{self._settings.ollama_base_url.rstrip('/')}/api/chat"
+            payload = {
+                "model": model_name,
+                "messages": messages,
+                "stream": False,
+                "format": "json",
+                "options": {"temperature": 0.0},
+            }
+            async with httpx.AsyncClient(timeout=self._settings.llm_timeout_seconds) as client:
+                resp = await client.post(url, json=payload)
+                resp.raise_for_status()
+                data = resp.json()
+            message = data.get("message")
+            if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+                raise RuntimeError("Unexpected Ollama /api/chat response format.")
+            return message["content"]
+
         from langchain.chat_models import init_chat_model
 
         model = init_chat_model(

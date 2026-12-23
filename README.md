@@ -80,6 +80,32 @@ uv run bandit -r src/trialmatch -ll
 uv run python evals/run_eval.py
 ```
 
+### Zero-Cost Local Models on Free Kaggle GPUs (No Public Tunnels)
+
+Run open-source models (e.g., `qwen2.5:7b`, `llama3.1`) on a free Kaggle T4/P100 GPU with zero API keys and zero ngrok/Cloudflare tunnels — inference executes directly inside the Kaggle kernel over the Jupyter WebSocket (`src/trialmatch/kaggle_runner.py`).
+
+1. Open a Kaggle notebook with GPU enabled and copy its Jupyter proxy URL into `.env`:
+   ```env
+   LLM_PROVIDER=kaggle
+   FAST_MODEL=qwen2.5:7b
+   REASONING_MODEL=qwen2.5:7b
+   KAGGLE_PROXY_URL=https://kkb-production.jupyter-proxy.kaggle.net/k/<id>/<jwt>/proxy
+   # Kaggle is remote cloud compute — PHI still requires explicit consent:
+   LLM_PRIVACY_MODE=full_consent
+   CLINICAL_DATA_EXTERNAL_LLM_CONSENT=true
+   ```
+2. Bootstrap Ollama and verify GPU status:
+   ```bash
+   uv run trialmatch kaggle setup-ollama --model qwen2.5:7b
+   uv run trialmatch kaggle status
+   ```
+3. Run matching (or execute ad-hoc kernel commands / file sync via `kaggle exec`, `kaggle push`, `kaggle pull`):
+   ```bash
+   uv run trialmatch match patient.json
+   ```
+
+*(Proxy JWTs are redacted in logs/errors via `redact_proxy_url()` and never hardcoded.)*
+
 ### Offline Multi-Specialty Eval Scorecard (4 Domains: Oncology, Cardiology, Neurology, Autoimmune)
 
 | Metric | Value | Source Paper |
