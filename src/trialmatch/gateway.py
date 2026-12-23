@@ -106,7 +106,7 @@ class LLMGateway:
                 "messages": messages,
                 "stream": False,
                 "format": "json",
-                "options": {"temperature": 0.0},
+                "options": {"temperature": 0.0, "num_ctx": 16384},
             }
             async with httpx.AsyncClient(timeout=self._settings.llm_timeout_seconds) as client:
                 resp = await client.post(url, json=payload)

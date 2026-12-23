@@ -369,7 +369,7 @@ def make_kaggle_ollama_caller(
             "messages": messages,
             "stream": False,
             "format": "json",
-            "options": {"temperature": 0.0},
+            "options": {"temperature": 0.0, "num_ctx": 16384},
         }
         b64_payload = base64.b64encode(json.dumps(payload).encode("utf-8")).decode("ascii")
         snippet = f"""
