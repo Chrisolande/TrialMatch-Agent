@@ -324,6 +324,9 @@ print("{_JSON_START}" + json.dumps({{"gpu": gpu, "ollama_running": ollama_runnin
 import json, shutil, subprocess, time, urllib.request
 model = {safe_model!r}
 if shutil.which("ollama") is None:
+    if shutil.which("zstd") is None and shutil.which("apt-get") is not None:
+        subprocess.run(["apt-get", "update", "-qq"], check=True)
+        subprocess.run(["apt-get", "install", "-y", "-qq", "zstd"], check=True)
     urllib.request.urlretrieve("https://ollama.com/install.sh", "/tmp/install_ollama.sh")
     subprocess.run(["sh", "/tmp/install_ollama.sh"], check=True)
 def _tags():
