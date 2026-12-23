@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 
 import httpx
 import typer
+from langgraph.types import Command
 from loguru import logger
 from rich.console import Console
 
@@ -23,7 +24,7 @@ from trialmatch.gateway import LLMGateway
 from trialmatch.kaggle_runner import KaggleRunner
 from trialmatch.mcp_server import fetch_trials, mcp
 from trialmatch.models import PatientProfile, TrialFit
-from trialmatch.workflow import run_matching_pipeline
+from trialmatch.workflow import build_hitl_review_graph, run_matching_pipeline
 
 app = typer.Typer(help="TrialMatch v2 — paper-grounded clinical trial matching harness")
 kaggle_app = typer.Typer(help="Manage Kaggle GPU kernel & free Ollama inference")
@@ -118,6 +119,11 @@ def match_cmd(
     profile_path: Path = typer.Argument(..., help="Path to patient profile JSON"),
     audit_out: Path | None = typer.Option(None, "--audit-out", help="Optional AuditTrace JSON path"),
     webhook_url: str | None = typer.Option(None, "--webhook-url", help="Optional HTTPS webhook"),
+    hitl: bool = typer.Option(
+        False,
+        "--hitl",
+        help="Pause with LangGraph HITL interrupt() when trials report missing information",
+    ),
 ) -> None:
     """Run matching pipeline for a patient profile JSON."""
     configure_logging()
@@ -129,6 +135,41 @@ def match_cmd(
 
     reader_md, trace, fits = asyncio.run(_run())
     console.print(reader_md)
+
+    if hitl:
+        missing_items = list(
+            dict.fromkeys(item for fit in fits for item in fit.missing_information if item.strip())
+        )
+        if missing_items:
+            graph = build_hitl_review_graph()
+            cfg = {"configurable": {"thread_id": trace.run_id}}
+            paused = graph.invoke(
+                {
+                    "patient_id": patient.patient_id,
+                    "missing_items": missing_items,
+                    "clinician_response": None,
+                    "status": "pending",
+                },
+                config=cfg,
+                version="v2",
+            )
+            if paused.interrupts:
+                console.print("\n[bold yellow]HITL review required — missing information:[/bold yellow]")
+                for item in missing_items:
+                    console.print(f"- {item}")
+                approved = typer.confirm("Approve proceeding with uncertainty?", default=True)
+                note = typer.prompt("Clinician note (optional)", default="")
+                resumed = graph.invoke(
+                    Command(resume={"approved": approved, "note": note}),
+                    config=cfg,
+                    version="v2",
+                )
+                status = resumed.value["status"]
+                trace.warnings.append(
+                    f"hitl_review:{status}:approved={approved}" + (f":note={note}" if note else "")
+                )
+                console.print(f"HITL review recorded: status={status}, approved={approved}")
+
     if audit_out:
         audit_out.write_text(trace.model_dump_json(indent=2), encoding="utf-8")
     if webhook_url:

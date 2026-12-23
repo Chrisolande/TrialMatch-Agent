@@ -149,3 +149,68 @@ def test_webhook_dns_ssrf_and_metadata_only_payload(monkeypatch: pytest.MonkeyPa
     assert decoded["category_counts"] == {"Highly Recommended": 1}
     assert "SECRET PHI" not in body.decode()
     assert headers["Content-Type"] == "application/json"
+
+
+def test_cli_match_hitl_interrupt_and_resume(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from typer.testing import CliRunner
+
+    from trialmatch.cli import app
+    from trialmatch.models import AuditTrace, SourceManifest, VersionStamp
+
+    profile_file = tmp_path / "patient.json"
+    audit_file = tmp_path / "audit.json"
+    profile_file.write_text(
+        json.dumps({"patient_id": "p-cli", "age": 55, "sex": "female", "primary_condition": "NSCLC"}),
+        encoding="utf-8",
+    )
+
+    async def fake_fetch(condition: str, page_size: int = 5) -> tuple[list[TrialRecord], SourceManifest]:
+        return (
+            [TrialRecord(nct_id="NCT200", title="Test", status="RECRUITING")],
+            SourceManifest(
+                source_id="ctgov:test",
+                source_type="ctgov",
+                locator="https://clinicaltrials.gov",
+                content_sha256="abc",
+                trust="untrusted",
+            ),
+        )
+
+    async def fake_pipeline(*args: Any, **kwargs: Any) -> tuple[str, AuditTrace, list[TrialFit]]:
+        trace = AuditTrace(
+            run_id="hitl-cli-1",
+            version=VersionStamp(
+                code_version="2.0.0",
+                prompt_version="v2.0",
+                model="qwen2.5:7b",
+                policy_version="none",
+                corpus_snapshot="live",
+            ),
+        )
+        fits = [
+            TrialFit(
+                nct_id="NCT200",
+                fit_score=85,
+                confidence=0.6,
+                missing_information=["Baseline Brain MRI"],
+            )
+        ]
+        return "# Report\nNCT200", trace, fits
+
+    monkeypatch.setattr("trialmatch.cli.fetch_trials", fake_fetch)
+    monkeypatch.setattr("trialmatch.cli.run_matching_pipeline", fake_pipeline)
+
+    runner = CliRunner()
+    result = runner.invoke(
+        app,
+        ["match", str(profile_file), "--hitl", "--audit-out", str(audit_file)],
+        input="y\nMRI ordered\n",
+    )
+    assert result.exit_code == 0, result.output
+    assert "HITL review required" in result.output
+    assert "Baseline Brain MRI" in result.output
+    assert "HITL review recorded: status=reviewed, approved=True" in result.output
+    audit_data = json.loads(audit_file.read_text(encoding="utf-8"))
+    assert "hitl_review:reviewed:approved=True:note=MRI ordered" in audit_data["warnings"]
