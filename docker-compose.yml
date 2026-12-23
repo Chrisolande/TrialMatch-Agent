@@ -1,0 +1,13 @@
+services:
+  clinmatch:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CHECKPOINT_DB: /app/data/clinmatch_hitl.db
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

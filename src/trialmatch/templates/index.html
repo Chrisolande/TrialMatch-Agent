@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ClinMatch | Glass-Box Clinical Trial Matching</title>
+  <style>
+    :root { --bg: #0f1419; --card: #182028; --border: #2a3644; --text: #e6edf3; --muted: #8b9bb0; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
+    header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    .badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .badge.ok { color: var(--ok); border-color: var(--ok); }
+    .badge.warn { color: var(--warn); border-color: var(--warn); }
+    .badge.bad { color: var(--bad); border-color: var(--bad); }
+    main { display: grid; grid-template-columns: 360px 1fr; gap: 16px; padding: 16px 24px; max-width: 1400px; margin: 0 auto; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    h2 { margin: 0 0 10px; font-size: 0.95rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 8px 0 3px; }
+    input, select, textarea { width: 100%; background: #0f1419; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-size: 0.88rem; }
+    textarea { min-height: 70px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button { background: var(--accent); color: #062133; font-weight: 600; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; font-size: 0.86rem; }
+    button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .trial { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #12181f; }
+    .trial-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .meta { font-size: 0.8rem; color: var(--muted); margin: 6px 0; }
+    .quote { font-size: 0.78rem; background: #0f1419; border-left: 3px solid var(--accent); padding: 4px 8px; margin: 4px 0; color: var(--muted); }
+    pre { background: #0b0f14; border: 1px solid var(--border); border-radius: 6px; padding: 10px; overflow-x: auto; font-size: 0.76rem; max-height: 280px; }
+    .events { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hitl { border-color: var(--warn); background: #1f1b10; }
+    .hidden { display: none; }
+    .disclaimer { font-size: 0.75rem; color: var(--muted); padding: 0 24px 16px; max-width: 1400px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ClinMatch <span class="badge">Glass-Box Clinical Trial Matching</span></h1>
+    <span id="healthBadge" class="badge">Connecting...</span>
+  </header>
+  <main>
+    <section>
+      <div class="panel">
+        <h2>Specialty Presets</h2>
+        <div id="presets" class="presets"></div>
+        <label>Primary Condition</label>
+        <input id="condition" value="Non-Small Cell Lung Cancer" />
+        <div class="row">
+          <div><label>Age</label><input id="age" type="number" value="58" min="0" max="120" /></div>
+          <div><label>Sex</label><select id="sex"><option value="female">female</option><option value="male">male</option><option value="other">other</option><option value="unknown">unknown</option></select></div>
+        </div>
+        <label>Biomarkers (comma-separated)</label>
+        <input id="biomarkers" value="KRAS G12C" />
+        <label>Medications (comma-separated)</label>
+        <input id="medications" value="" placeholder="e.g. warfarin, lisinopril" />
+        <label>Clinical Note (PHI is scrubbed before remote calls)</label>
+        <textarea id="note">Name: Demo Patient, MRN: DEMO-001, DOB 1968-04-12. ECOG 1.</textarea>
+        <div class="row" style="margin-top:10px; align-items:center;">
+          <label style="margin:0; display:flex; gap:6px; align-items:center; color:var(--text);">
+            <input id="offline" type="checkbox" checked style="width:auto;" /> Offline Demo Mode
+          </label>
+          <button id="runBtn">Run Match</button>
+        </div>
+      </div>
+      <div id="phiPanel" class="panel hidden">
+        <h2>PHI Shield</h2>
+        <div id="phiInfo" class="meta"></div>
+      </div>
+    </section>
+
+    <section>
+      <div id="hitlPanel" class="panel hitl hidden">
+        <h2>LangGraph HITL Review Required</h2>
+        <div id="hitlItems" class="meta"></div>
+        <label>Clinician Update / Missing Values</label>
+        <input id="hitlNote" placeholder="e.g. ECOG 1 confirmed, PD-L1 50%" />
+        <div style="margin-top:8px; display:flex; gap:8px;">
+          <button id="resumeBtn">Resume &amp; Rescore</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="trial-head">
+          <h2 style="margin:0;">Ranked Trials</h2>
+          <div style="display:flex; gap:6px;">
+            <span id="modeBadge" class="badge hidden"></span>
+            <button id="dlBtn" class="ghost hidden">Download Report (.md)</button>
+          </div>
+        </div>
+        <div id="trials" class="meta">Click <b>Run Match</b> to evaluate a patient against clinical trials.</div>
+      </div>
+
+      <div id="tracePanel" class="panel hidden">
+        <h2>Glass-Box Execution Trace</h2>
+        <div id="eventList" class="events"></div>
+        <div id="traceMeta" class="meta"></div>
+        <details><summary style="cursor:pointer; font-size:0.82rem; color:var(--muted);">Raw AuditTrace JSON</summary><pre id="auditJson"></pre></details>
+      </div>
+    </section>
+  </main>
+  <div class="disclaimer">Research and decision-support demo only. Not certified for real-patient clinical care.</div>
+  <script>
+    let lastMd = "";
+    let activeThread = null;
+    const $ = (id) => document.getElementById(id);
+
+    async function init() {
+      const h = await fetch("/api/health").then(r => r.json());
+      $("healthBadge").textContent = `${h.llm_provider}:${h.reasoning_model} | ${h.llm_privacy_mode}`;
+      const list = await fetch("/api/presets").then(r => r.json());
+      const box = $("presets");
+      list.forEach((p, idx) => {
+        const b = document.createElement("button");
+        b.className = "ghost";
+        b.textContent = p.domain || p.patient.primary_condition || `Case ${idx + 1}`;
+        b.onclick = () => {
+          const pt = p.patient;
+          $("condition").value = pt.primary_condition || "";
+          $("age").value = pt.age ?? 55;
+          $("sex").value = pt.sex || "unknown";
+          $("biomarkers").value = (pt.biomarkers || []).join(", ");
+          $("medications").value = (pt.medications || []).map(m => m.name).join(", ");
+          $("note").value = pt.clinical_note || "";
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function statusClass(s) {
+      if (s === "POTENTIALLY_ELIGIBLE") return "ok";
+      if (s === "NOT_ELIGIBLE") return "bad";
+      return "warn";
+    }
+
+    function renderResults(data) {
+      lastMd = data.reader_md || "";
+      $("dlBtn").classList.toggle("hidden", !lastMd);
+      if (data.mode) { $("modeBadge").textContent = data.mode; $("modeBadge").classList.remove("hidden"); }
+      if (data.phi_redactions) {
+        const counts = Object.entries(data.phi_redactions.counts || {}).map(([k, v]) => `${k}:${v}`).join(", ") || "none";
+        $("phiInfo").textContent = `Backend: ${data.phi_redactions.backend} | Redacted: ${counts}`;
+        $("phiPanel").classList.remove("hidden");
+      }
+      const fits = data.fits || [];
+      $("trials").innerHTML = fits.length ? fits.map(f => `
+        <div class="trial">
+          <div class="trial-head">
+            <strong>${f.nct_id} ${f.title || ""}</strong>
+            <div>
+              <span class="badge ${statusClass(f.eligibility_status)}">${f.eligibility_status}</span>
+              <span class="badge">${f.category} (${f.fit_score}/100)</span>
+            </div>
+          </div>
+          <div class="meta">Confidence: ${f.confidence} | Criterion coverage: ${(f.criterion_coverage * 100).toFixed(0)}%</div>
+          <div class="meta">${f.rationale || ""}</div>
+          ${(f.claims || []).map(c => `<div class="quote"><b>${c.status}</b> ${c.quote_verified ? "[verified]" : "[unverified]"}: "${c.patient_quote}" / "${c.protocol_quote}"</div>`).join("")}
+        </div>
+      `).join("") : "No trials matched pre-filter.";
+
+      const tr = data.audit_trace || {};
+      $("eventList").innerHTML = (tr.events || []).map(e =>
+        `<span class="badge ${e.success ? "ok" : "warn"}">${e.node_name}${e.recovered ? " (recovered)" : ""}</span>`
+      ).join("");
+      $("traceMeta").textContent = `Slot tokens: ${JSON.stringify(tr.slot_tokens || {})} | Downgraded quotes: ${tr.claims_downgraded_unverified || 0} | Prefilter dropped: ${Object.keys(tr.prefilter_dropped || {}).length}`;
+      $("auditJson").textContent = JSON.stringify(tr, null, 2);
+      $("tracePanel").classList.remove("hidden");
+
+      if (data.hitl_interrupt) {
+        activeThread = data.thread_id;
+        $("hitlItems").textContent = "Missing: " + (data.hitl_interrupt.missing_items || []).join(", ");
+        $("hitlPanel").classList.remove("hidden");
+      } else {
+        activeThread = null;
+        $("hitlPanel").classList.add("hidden");
+      }
+    }
+
+    $("runBtn").onclick = async () => {
+      $("runBtn").disabled = true;
+      try {
+        const payload = {
+          offline_demo: $("offline").checked,
+          patient: {
+            patient_id: "web-demo",
+            age: Number($("age").value) || 55,
+            sex: $("sex").value,
+            primary_condition: $("condition").value.trim(),
+            biomarkers: $("biomarkers").value.split(",").map(s => s.trim()).filter(Boolean),
+            medications: $("medications").value.split(",").map(s => s.trim()).filter(Boolean).map(name => ({ name })),
+            clinical_note: $("note").value,
+          },
+        };
+        const res = await fetch("/api/match", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        if (!res.ok) throw new Error(await res.text());
+        renderResults(await res.json());
+      } catch (err) {
+        $("trials").textContent = "Error: " + err.message;
+      } finally {
+        $("runBtn").disabled = false;
+      }
+    };
+
+    $("resumeBtn").onclick = async () => {
+      if (!activeThread) return;
+      $("resumeBtn").disabled = true;
+      try {
+        const res = await fetch("/api/hitl/resume", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ thread_id: activeThread, approved: true, note: $("hitlNote").value }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        renderResults(await res.json());
+      } finally {
+        $("resumeBtn").disabled = false;
+      }
+    };
+
+    $("dlBtn").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([lastMd], { type: "text/markdown" }));
+      a.download = "clinmatch_report.md";
+      a.click();
+    };
+
+    init();
+  </script>
+</body>
+</html>

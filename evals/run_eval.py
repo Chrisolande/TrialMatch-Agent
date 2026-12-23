@@ -187,7 +187,7 @@ async def run_eval(
         for _ in range(k_runs):
             _, trace, fits = await run_matching_pipeline(patient, trials, gw)
             ranked_ids = [f.nct_id for f in fits] + sorted(trace.prefilter_dropped.keys())
-            preds = {f.nct_id: f.category for f in fits}
+            preds: dict[str, str] = {f.nct_id: f.category for f in fits}
             for dropped_id in trace.prefilter_dropped:
                 preds[dropped_id] = "Low Fit"
             for fit in fits:

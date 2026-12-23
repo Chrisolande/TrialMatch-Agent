@@ -235,6 +235,18 @@ def mcp_serve_cmd() -> None:
     mcp.run()
 
 
+@app.command("serve")
+def serve_cmd(
+    host: str = typer.Option("127.0.0.1", "--host", help="Bind host for the Web UI"),
+    port: int = typer.Option(8000, "--port", help="Bind port for the Web UI"),
+) -> None:
+    """Launch the ClinMatch FastAPI glass-box interactive Web UI."""
+    import uvicorn
+
+    configure_logging()
+    uvicorn.run("trialmatch.web:app", host=host, port=port, reload=False)
+
+
 @kaggle_app.command("status")
 def kaggle_status_cmd() -> None:
     """Show active Kaggle kernel ID, redacted proxy URL, GPU info, and Ollama models."""
