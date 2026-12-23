@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     max_system_tokens: int = 1000
     max_policy_tokens: int = 1200
     max_patient_tokens: int = 2000
-    max_external_tokens: int = 3500
+    max_external_tokens: int = 6000
 
     # Retrieval & clinical parameters (TrialGPT 2.0)
     ctgov_base_url: str = "https://clinicaltrials.gov/api/v2"
