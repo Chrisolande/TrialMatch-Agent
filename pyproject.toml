@@ -22,6 +22,7 @@ dependencies = [
     "duckdb>=1.1.0,<1.5.0",
     "fastmcp>=2.0.0",
     "langgraph>=0.3.0",
+    "langgraph-checkpoint-sqlite>=2.0.0",
     "langchain>=0.3.0",
     "langchain-core>=0.3.40",
     "cryptography>=44.0.0",

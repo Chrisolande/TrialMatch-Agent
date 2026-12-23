@@ -132,3 +132,54 @@ def test_dual_report_enforces_no_internal_leakage() -> None:
 
     with pytest.raises(ValueError, match="leaked internal audit token"):
         assert_no_internal_leakage("Internal error: content_sha256=abc123")
+
+
+def test_deterministic_lab_criteria_and_eligibility_status_aggregation() -> None:
+    from trialmatch.judge import evaluate_deterministic_lab_criteria
+    from trialmatch.models import LabValue
+
+    patient = PatientProfile(
+        age=62,
+        sex="male",
+        primary_condition="AFib",
+        labs=[LabValue(name="eGFR", value=25, unit="mL/min")],
+    )
+    parsed = ParsedCriteriaOutput(
+        have_enough_information=True,
+        inclusion=[],
+        exclusion=[
+            ParsedCriterion(
+                text="Severe renal impairment (eGFR < 30 mL/min)",
+                category="lab",
+                is_hard_exclusion=True,
+            )
+        ],
+    )
+    det_claims = evaluate_deterministic_lab_criteria(patient, parsed, "NCT_RENAL")
+    assert len(det_claims) == 1
+    assert det_claims[0].status == "FAILS"
+    assert det_claims[0].quote_verified is True
+
+    fit = TrialFit(nct_id="NCT_RENAL", fit_score=95, confidence=0.9, claims=det_claims)
+    assert fit.eligibility_status == "NOT_ELIGIBLE"
+    assert fit.fit_score <= 20
+    assert fit.category == "Low Fit"
+
+    incomplete_fit = TrialFit(
+        nct_id="NCT_PARTIAL",
+        fit_score=95,
+        confidence=0.9,
+        criterion_coverage=0.5,
+        claims=[
+            SourceBackedClaim(
+                claim_id="NCT_PARTIAL:c0",
+                trial_id="NCT_PARTIAL",
+                criterion_text="Age >= 18",
+                status="MEETS",
+                quote_verified=True,
+            )
+        ],
+    )
+    assert incomplete_fit.eligibility_status == "REQUIRES_REVIEW"
+    assert incomplete_fit.fit_score <= 89
+    assert incomplete_fit.category != "Highly Recommended"

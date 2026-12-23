@@ -56,7 +56,8 @@ class Settings(BaseSettings):
     ctgov_base_url: str = "https://clinicaltrials.gov/api/v2"
     rxnorm_base_url: str = "https://rxnav.nlm.nih.gov/REST"
     pubmed_base_url: str = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
-    hybrid_retrieval_threshold: int = 1500
+    hybrid_retrieval_threshold: int = 0
+    embedding_model: str = ""
     max_trials_to_judge: int = 15
     lab_staleness_days: int = 28
 
@@ -66,6 +67,7 @@ class Settings(BaseSettings):
     profile_hash_salt: SecretStr = Field(default=SecretStr(""), repr=False)
     db_encryption_key: SecretStr = Field(default=SecretStr(""), repr=False)
     langgraph_aes_key: SecretStr = Field(default=SecretStr(""), repr=False)
+    checkpoint_db: str = ""
     mcp_bearer_token: SecretStr = Field(default=SecretStr(""), repr=False)
     webhook_allowed_hosts: str = ""
     webhook_signing_secret: SecretStr = Field(default=SecretStr(""), repr=False)

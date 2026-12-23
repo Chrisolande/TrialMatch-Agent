@@ -17,6 +17,7 @@ from trialmatch.judge import evaluate_trial, rank_trial_fits
 from trialmatch.memory import PatientMemoryStore, PolicyPlaybook
 from trialmatch.models import (
     AuditTrace,
+    ExecutionEvent,
     PatientProfile,
     SourceManifest,
     TrialFit,
@@ -24,7 +25,7 @@ from trialmatch.models import (
     VersionStamp,
 )
 from trialmatch.report import build_dual_report
-from trialmatch.retrieval import hybrid_retrieve, prefilter_trials
+from trialmatch.retrieval import build_ollama_embedder, hybrid_retrieve, prefilter_trials
 
 
 async def _evaluate_single_branch(
@@ -32,12 +33,22 @@ async def _evaluate_single_branch(
     trial: TrialRecord,
     gateway: LLMGateway,
     policy_text: str,
-) -> tuple[TrialFit, int, bool, str | None, dict[str, int]]:
+) -> tuple[TrialFit, int, bool, str | None, dict[str, int], list[ExecutionEvent]]:
     """Isolated DAG frame (O(depth)): parse via CaMeL Q-LLM, then judge 1 trial."""
     branch_tokens: dict[str, int] = {}
+    events: list[ExecutionEvent] = []
     try:
         parsed = await parse_trial_criteria_quarantined(trial, gateway)
+        events.append(ExecutionEvent(node_name=f"parse:{trial.nct_id}", success=True))
     except NotEnoughInformationError as exc:
+        events.append(
+            ExecutionEvent(
+                node_name=f"parse:{trial.nct_id}",
+                success=False,
+                recovered=True,
+                error_type="NotEnoughInformationError",
+            )
+        )
         return (
             TrialFit(
                 nct_id=trial.nct_id,
@@ -51,6 +62,7 @@ async def _evaluate_single_branch(
             True,
             str(exc),
             branch_tokens,
+            events,
         )
     fit, downgraded, fallback = await evaluate_trial(
         patient,
@@ -60,7 +72,15 @@ async def _evaluate_single_branch(
         policy_text=policy_text,
         slot_tokens_out=branch_tokens,
     )
-    return fit, downgraded, fallback, None, branch_tokens
+    events.append(
+        ExecutionEvent(
+            node_name=f"judge:{trial.nct_id}",
+            success=not fallback,
+            recovered=fallback,
+            error_type="JudgeFallback" if fallback else None,
+        )
+    )
+    return fit, downgraded, fallback, None, branch_tokens, events
 
 
 async def run_matching_pipeline(
@@ -77,12 +97,14 @@ async def run_matching_pipeline(
     cfg = settings or get_settings()
     active_run_id = run_id or uuid.uuid4().hex[:12]
     policy_text = playbook.render_for_prompt(exclude_case_id=patient.patient_id) if playbook else ""
+    embedder = build_ollama_embedder(cfg)
 
     candidates = hybrid_retrieve(
         patient,
         corpus,
         top_k=cfg.max_trials_to_judge,
         threshold=cfg.hybrid_retrieval_threshold,
+        embedder=embedder,
     )
     kept, dropped = prefilter_trials(patient, candidates)
 
@@ -96,12 +118,14 @@ async def run_matching_pipeline(
     warnings: list[str] = []
     claims_admitted = 0
     total_slot_tokens: dict[str, int] = {}
+    all_events: list[ExecutionEvent] = []
 
-    for fit, downgraded, fallback, warn, branch_tokens in branches:
+    for fit, downgraded, fallback, warn, branch_tokens, branch_events in branches:
         fits.append(fit)
         total_downgraded += downgraded
         any_fallback = any_fallback or fallback
         claims_admitted += len(fit.claims)
+        all_events.extend(branch_events)
         for slot, count in branch_tokens.items():
             total_slot_tokens[slot] = total_slot_tokens.get(slot, 0) + count
         if warn:
@@ -120,6 +144,7 @@ async def run_matching_pipeline(
         manifests=list(manifests or []),
         prefilter_dropped=dropped,
         slot_tokens=total_slot_tokens,
+        events=all_events,
         claims_admitted=claims_admitted,
         claims_downgraded_unverified=total_downgraded,
         fallback_used=any_fallback,
@@ -135,8 +160,8 @@ class ReviewState(TypedDict, total=False):
     clinician_response: dict[str, Any] | None
     status: str
     reader_md: str
-    audit_trace: AuditTrace | None
-    fits: list[TrialFit]
+    audit_trace: dict[str, Any] | None
+    fits: list[dict[str, Any]]
 
 
 def build_hitl_review_graph(
@@ -175,13 +200,22 @@ def build_hitl_review_graph(
             return {"status": "reviewed"}
         resp = state.get("clinician_response") or {}
         note = str(resp.get("note", "")).strip()
-        prior_trace = state.get("audit_trace")
-        if prior_trace is None:
+        raw_trace = state.get("audit_trace")
+        if raw_trace is None:
             return {"status": "reviewed"}
+        prior_trace = (
+            raw_trace
+            if isinstance(raw_trace, AuditTrace)
+            else AuditTrace.model_validate(raw_trace)
+        )
+        prior_fits = [
+            f if isinstance(f, TrialFit) else TrialFit.model_validate(f)
+            for f in state.get("fits", [])
+        ]
         reader_md, updated_trace, ranked = await rescore_with_clinician_update(
             patient,
             trials,
-            state.get("fits", []),
+            prior_fits,
             prior_trace,
             note,
             gateway,
@@ -191,8 +225,8 @@ def build_hitl_review_graph(
         return {
             "status": "rescored",
             "reader_md": reader_md,
-            "audit_trace": updated_trace,
-            "fits": ranked,
+            "audit_trace": updated_trace.model_dump(mode="json"),
+            "fits": [f.model_dump(mode="json") for f in ranked],
         }
 
     builder = StateGraph(ReviewState)
@@ -241,20 +275,23 @@ async def rescore_with_clinician_update(
         *[_evaluate_single_branch(updated_patient, t, gateway, policy_text) for t in targets]
     )
 
-    refreshed = {fit.nct_id: fit for fit, _, _, _, _ in branches}
+    refreshed = {fit.nct_id: fit for fit, _, _, _, _, _ in branches}
     merged = [refreshed.get(f.nct_id, f) for f in prior_fits]
     ranked = rank_trial_fits(merged)
 
     new_tokens = dict(prior_trace.slot_tokens)
     extra_downgraded = 0
-    for _, downgraded, _, _, b_tokens in branches:
+    extra_events: list[ExecutionEvent] = []
+    for _, downgraded, _, _, b_tokens, b_events in branches:
         extra_downgraded += downgraded
+        extra_events.extend(b_events)
         for slot, count in b_tokens.items():
             new_tokens[slot] = new_tokens.get(slot, 0) + count
 
     updated_trace = prior_trace.model_copy(
         update={
             "slot_tokens": new_tokens,
+            "events": [*prior_trace.events, *extra_events],
             "claims_admitted": sum(len(f.claims) for f in ranked),
             "claims_downgraded_unverified": prior_trace.claims_downgraded_unverified
             + extra_downgraded,

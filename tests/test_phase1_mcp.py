@@ -142,9 +142,53 @@ async def test_ctgov_and_pubmed_and_rxnorm_clients() -> None:
         safety = await check_medications_and_interactions(
             [{"name": "warfarin", "dose": "5 mg"}], ["placebo"], client=client
         )
-        assert safety.safe is True
+        assert safety.status == "no_checked_interaction_found"
+        assert safety.disqualify is False
+        assert not hasattr(safety, "safe")
         assert safety.normalized_rxcuis["warfarin"] == "11289"
 
         articles = await fetch_pubmed_articles("KRAS G12C", client=client)
         assert len(articles) == 1
         assert articles[0].pmid == "12345"
+
+
+@respx.mock
+async def test_fetch_trials_paginates_next_page_token_and_deduplicates() -> None:
+    route = respx.get("https://clinicaltrials.gov/api/v2/studies").mock(
+        side_effect=[
+            httpx.Response(
+                200,
+                json={
+                    "studies": [
+                        {
+                            "protocolSection": {
+                                "identificationModule": {"nctId": "NCT001", "briefTitle": "Page 1"}
+                            }
+                        }
+                    ],
+                    "nextPageToken": "tok-page-2",
+                },
+            ),
+            httpx.Response(
+                200,
+                json={
+                    "studies": [
+                        {
+                            "protocolSection": {
+                                "identificationModule": {"nctId": "NCT001", "briefTitle": "Dup"}
+                            }
+                        },
+                        {
+                            "protocolSection": {
+                                "identificationModule": {"nctId": "NCT002", "briefTitle": "Page 2"}
+                            }
+                        },
+                    ]
+                },
+            ),
+        ]
+    )
+    async with httpx.AsyncClient() as client:
+        trials, _ = await fetch_trials("NSCLC", max_pages=3, client=client)
+    assert route.call_count == 2
+    assert [t.nct_id for t in trials] == ["NCT001", "NCT002"]

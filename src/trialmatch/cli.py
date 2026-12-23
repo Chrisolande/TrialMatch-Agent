@@ -23,7 +23,8 @@ from trialmatch.config import get_settings
 from trialmatch.gateway import LLMGateway
 from trialmatch.kaggle_runner import KaggleRunner
 from trialmatch.mcp_server import fetch_trials, mcp
-from trialmatch.models import PatientProfile, TrialFit, TrialRecord
+from trialmatch.memory import open_checkpointer
+from trialmatch.models import AuditTrace, PatientProfile, TrialFit, TrialRecord
 from trialmatch.workflow import build_hitl_review_graph, run_matching_pipeline
 
 app = typer.Typer(help="TrialMatch v2 — paper-grounded clinical trial matching harness")
@@ -119,21 +120,32 @@ def match_cmd(
     profile_path: Path = typer.Argument(..., help="Path to patient profile JSON"),
     audit_out: Path | None = typer.Option(None, "--audit-out", help="Optional AuditTrace JSON path"),
     webhook_url: str | None = typer.Option(None, "--webhook-url", help="Optional HTTPS webhook"),
+    max_trials: int = typer.Option(10, "--max-trials", help="Max candidate trials to judge"),
     hitl: bool = typer.Option(
         False,
         "--hitl",
         help="Pause with LangGraph HITL interrupt() when trials report missing information",
     ),
+    checkpoint_db: str | None = typer.Option(
+        None,
+        "--checkpoint-db",
+        help="Optional SQLite path or Postgres DSN for durable LangGraph HITL checkpoints",
+    ),
 ) -> None:
     """Run matching pipeline for a patient profile JSON."""
     configure_logging()
+    settings = get_settings().model_copy(update={"max_trials_to_judge": max_trials})
     patient = PatientProfile.model_validate_json(profile_path.read_text(encoding="utf-8"))
+    gw = LLMGateway(settings=settings)
+    dsn = (checkpoint_db or settings.checkpoint_db).strip() or None
 
-    gw = LLMGateway()
-
-    async def _run() -> tuple[str, Any, list[TrialFit], list[TrialRecord]]:
-        trials, manifest = await fetch_trials(patient.primary_condition, page_size=5)
-        md, tr, fs = await run_matching_pipeline(patient, trials, gw, manifests=[manifest])
+    async def _run() -> tuple[str, AuditTrace, list[TrialFit], list[TrialRecord]]:
+        trials, manifest = await fetch_trials(
+            patient.primary_condition, page_size=20, max_pages=2
+        )
+        md, tr, fs = await run_matching_pipeline(
+            patient, trials, gw, settings=settings, manifests=[manifest]
+        )
         return md, tr, fs, trials
 
     reader_md, trace, fits, fetched_trials = asyncio.run(_run())
@@ -144,52 +156,69 @@ def match_cmd(
             dict.fromkeys(item for fit in fits for item in fit.missing_information if item.strip())
         )
         if missing_items:
-            graph = build_hitl_review_graph(
-                patient=patient, trials=fetched_trials, gateway=gw
-            )
-            cfg = {"configurable": {"thread_id": trace.run_id}}
-            paused = asyncio.run(
-                graph.ainvoke(
-                    {
-                        "patient_id": patient.patient_id,
-                        "missing_items": missing_items,
-                        "clinician_response": None,
-                        "status": "pending",
-                        "reader_md": reader_md,
-                        "audit_trace": trace,
-                        "fits": fits,
-                    },
-                    config=cfg,
-                    version="v2",
-                )
-            )
-            if paused.interrupts:
-                console.print("\n[bold yellow]HITL review required — missing information:[/bold yellow]")
-                for item in missing_items:
-                    console.print(f"- {item}")
-                approved = typer.confirm("Approve proceeding with uncertainty?", default=True)
-                note = typer.prompt("Clinician note / missing values (optional)", default="")
-                resumed = asyncio.run(
-                    graph.ainvoke(
+
+            async def _run_hitl() -> tuple[str, AuditTrace, list[TrialFit]]:
+                async with open_checkpointer(dsn) as checkpointer:
+                    graph = build_hitl_review_graph(
+                        checkpointer=checkpointer,
+                        patient=patient,
+                        trials=fetched_trials,
+                        gateway=gw,
+                    )
+                    cfg = {"configurable": {"thread_id": trace.run_id}}
+                    paused = await graph.ainvoke(
+                        {
+                            "patient_id": patient.patient_id,
+                            "missing_items": missing_items,
+                            "clinician_response": None,
+                            "status": "pending",
+                            "reader_md": reader_md,
+                            "audit_trace": trace.model_dump(mode="json"),
+                            "fits": [f.model_dump(mode="json") for f in fits],
+                        },
+                        config=cfg,
+                        version="v2",
+                    )
+                    if not paused.interrupts:
+                        return reader_md, trace, fits
+                    console.print(
+                        "\n[bold yellow]HITL review required — missing information:[/bold yellow]"
+                    )
+                    for item in missing_items:
+                        console.print(f"- {item}")
+                    approved = typer.confirm("Approve proceeding with uncertainty?", default=True)
+                    note = typer.prompt("Clinician note / missing values (optional)", default="")
+                    resumed = await graph.ainvoke(
                         Command(resume={"approved": approved, "note": note}),
                         config=cfg,
                         version="v2",
                     )
-                )
-                state = resumed.value
-                status = state["status"]
-                if state.get("audit_trace") is not None:
-                    trace = state["audit_trace"]
-                if state.get("fits"):
-                    fits = state["fits"]
-                trace.warnings.append(
-                    f"hitl_review:{status}:approved={approved}" + (f":note={note}" if note else "")
-                )
-                console.print(f"HITL review recorded: status={status}, approved={approved}")
-                if status == "rescored" and state.get("reader_md"):
-                    reader_md = state["reader_md"]
-                    console.print("\n[bold green]Updated report after LangGraph HITL re-scoring:[/bold green]")
-                    console.print(reader_md)
+                    state = resumed.value
+                    status = state["status"]
+                    out_trace = (
+                        AuditTrace.model_validate(state["audit_trace"])
+                        if state.get("audit_trace")
+                        else trace
+                    )
+                    out_fits = (
+                        [TrialFit.model_validate(f) for f in state["fits"]]
+                        if state.get("fits")
+                        else fits
+                    )
+                    out_trace.warnings.append(
+                        f"hitl_review:{status}:approved={approved}"
+                        + (f":note={note}" if note else "")
+                    )
+                    console.print(f"HITL review recorded: status={status}, approved={approved}")
+                    out_md = state.get("reader_md") or reader_md
+                    if status == "rescored" and out_md:
+                        console.print(
+                            "\n[bold green]Updated report after LangGraph HITL re-scoring:[/bold green]"
+                        )
+                        console.print(out_md)
+                    return out_md, out_trace, out_fits
+
+            reader_md, trace, fits = asyncio.run(_run_hitl())
 
     if audit_out:
         audit_out.write_text(trace.model_dump_json(indent=2), encoding="utf-8")

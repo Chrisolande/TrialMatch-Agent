@@ -183,6 +183,7 @@ async def run_eval(
         run_passes: list[bool] = []
         last_ranked: list[str] = []
         last_preds: dict[str, str] = {}
+        last_events: list[tuple[bool, bool, bool]] = []
         for _ in range(k_runs):
             _, trace, fits = await run_matching_pipeline(patient, trials, gw)
             ranked_ids = [f.nct_id for f in fits] + sorted(trace.prefilter_dropped.keys())
@@ -196,6 +197,7 @@ async def run_eval(
             run_passes.append(ok)
             last_ranked = ranked_ids
             last_preds = preds
+            last_events = [(ev.success, False, ev.recovered) for ev in trace.events]
 
         ndcgs.append(compute_ndcg_at_k(last_ranked, labels, k=10))
         mrrs.append(compute_mrr(last_ranked, labels))
@@ -204,7 +206,7 @@ async def run_eval(
         under_total += un
         pass_matrix.append(run_passes)
         goals.append(all(run_passes))
-        action_traces.append([(True, False, False) for _ in last_ranked])
+        action_traces.append(last_events)
 
     clin = compute_clinagent_metrics(action_traces, goals)
     quote_rate = round(verified_claims / total_claims, 3) if total_claims else 1.0

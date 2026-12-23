@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 RecommendationCategory = Literal["Highly Recommended", "Possible Match", "Low Fit"]
+EligibilityStatus = Literal["POTENTIALLY_ELIGIBLE", "NOT_ELIGIBLE", "REQUIRES_REVIEW"]
 CriterionStatus = Literal["MEETS", "FAILS", "UNCERTAIN"]
 ProvenanceTrust = Literal["trusted", "untrusted"]
 
@@ -98,6 +99,8 @@ class TrialFit(BaseModel):
     fit_score: int = Field(ge=0, le=100)
     confidence: float = Field(ge=0.0, le=1.0)
     category: RecommendationCategory = "Low Fit"
+    eligibility_status: EligibilityStatus = "REQUIRES_REVIEW"
+    criterion_coverage: float = Field(default=0.0, ge=0.0, le=1.0)
     eligible_reasons: list[str] = Field(default_factory=list)
     ineligible_reasons: list[str] = Field(default_factory=list)
     missing_information: list[str] = Field(default_factory=list)
@@ -107,13 +110,32 @@ class TrialFit(BaseModel):
 
     @model_validator(mode="after")
     def _enforce_trialgpt2_invariants(self) -> TrialFit:
-        """Deterministically assign category from fit_score & enforce hard-exclusion caps."""
+        """Deterministically assign eligibility_status & category from verified claims/rules."""
         has_hard_failure = (
             any(c.is_hard_exclusion and c.status == "FAILS" for c in self.claims)
             or self.disqualified_by_prefilter
         )
+        has_any_failure = any(c.status == "FAILS" for c in self.claims)
+        has_uncertain = any(c.status == "UNCERTAIN" for c in self.claims)
+        incomplete = bool(self.missing_information) or (
+            0.0 < self.criterion_coverage < 1.0
+        )
+
         if has_hard_failure:
             self.fit_score = min(self.fit_score, 20)
+            self.eligibility_status = "NOT_ELIGIBLE"
+        elif has_any_failure:
+            self.fit_score = min(self.fit_score, 50)
+            self.eligibility_status = "NOT_ELIGIBLE"
+        elif has_uncertain or incomplete:
+            if incomplete:
+                self.fit_score = min(self.fit_score, 89)
+            self.eligibility_status = "REQUIRES_REVIEW"
+        elif self.claims and all(c.status == "MEETS" for c in self.claims):
+            self.eligibility_status = "POTENTIALLY_ELIGIBLE"
+        else:
+            self.eligibility_status = "REQUIRES_REVIEW"
+
         if self.fit_score > 90:
             self.category = "Highly Recommended"
         elif self.fit_score >= 80:
@@ -143,6 +165,15 @@ class VersionStamp(BaseModel):
     corpus_snapshot: str
 
 
+class ExecutionEvent(BaseModel):
+    """Real per-node execution trace entry (no synthetic success traces)."""
+
+    node_name: str
+    success: bool
+    recovered: bool = False
+    error_type: str | None = None
+
+
 class AuditTrace(BaseModel):
     """Internal audit artifact kept strictly separate from reader-facing text (2607.08028)."""
 
@@ -151,6 +182,7 @@ class AuditTrace(BaseModel):
     manifests: list[SourceManifest] = Field(default_factory=list)
     prefilter_dropped: dict[str, str] = Field(default_factory=dict)
     slot_tokens: dict[str, int] = Field(default_factory=dict)
+    events: list[ExecutionEvent] = Field(default_factory=list)
     claims_admitted: int = 0
     claims_downgraded_unverified: int = 0
     fallback_used: bool = False

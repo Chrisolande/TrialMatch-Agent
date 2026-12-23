@@ -41,8 +41,16 @@ _HIGH_RISK_INTERACTIONS: frozenset[frozenset[str]] = frozenset(
 
 
 class DrugSafetyResult(BaseModel):
-    safe: bool
+    status: Literal[
+        "interaction_detected",
+        "invalid_medication",
+        "no_checked_interaction_found",
+    ]
     disqualify: bool
+    checked_source: str = "rxnorm+local_high_risk_subset"
+    disclaimer: str = (
+        "Checks a bounded high-risk pair list only; absence of a match does not prove safety."
+    )
     issues: list[str] = Field(default_factory=list)
     normalized_rxcuis: dict[str, str] = Field(default_factory=dict)
 
@@ -199,30 +207,50 @@ async def fetch_trials(
     intervention: str = "",
     status: str = "RECRUITING",
     page_size: int = 20,
+    max_pages: int = 3,
     client: httpx.AsyncClient | None = None,
 ) -> tuple[list[TrialRecord], SourceManifest]:
-    """Query ClinicalTrials.gov v2 /studies (native MeSH synonym expansion server-side)."""
+    """Query ClinicalTrials.gov v2 /studies with nextPageToken pagination and deduplication."""
     settings = get_settings()
     url = f"{settings.ctgov_base_url.rstrip('/')}/studies"
-    params: dict[str, Any] = {
+    base_params: dict[str, Any] = {
         "query.cond": condition,
         "filter.overallStatus": status,
         "pageSize": min(max(1, page_size), 100),
         "format": "json",
     }
     if intervention.strip():
-        params["query.intr"] = intervention.strip()
+        base_params["query.intr"] = intervention.strip()
 
     owns_client = client is None
     active_client = client or build_http_client()
+    seen_ids: set[str] = set()
+    trials: list[TrialRecord] = []
+    pages_payload: list[dict[str, Any]] = []
+    next_token: str | None = None
     try:
-        payload = await _get_json(active_client, url, params=params)
+        for _ in range(max(1, max_pages)):
+            params = dict(base_params)
+            if next_token:
+                params["pageToken"] = next_token
+            payload = await _get_json(active_client, url, params=params)
+            pages_payload.append(payload)
+            for study in payload.get("studies", []):
+                if not isinstance(study, dict):
+                    continue
+                rec = parse_ctgov_study(study)
+                if rec.nct_id not in seen_ids:
+                    seen_ids.add(rec.nct_id)
+                    trials.append(rec)
+            raw_token = payload.get("nextPageToken")
+            next_token = str(raw_token).strip() if raw_token else None
+            if not next_token:
+                break
     finally:
         if owns_client:
             await active_client.aclose()
 
-    trials = [parse_ctgov_study(s) for s in payload.get("studies", []) if isinstance(s, dict)]
-    manifest = _sha256_manifest(f"ctgov:search:{condition}", "ctgov", url, payload)
+    manifest = _sha256_manifest(f"ctgov:search:{condition}", "ctgov", url, pages_payload)
     return trials, manifest
 
 
@@ -267,14 +295,14 @@ async def check_medications_and_interactions(
         name = str(med.get("name", "")).strip().lower()
         if not name:
             return DrugSafetyResult(
-                safe=False,
+                status="invalid_medication",
                 disqualify=True,
                 issues=["Medication entry missing required name."],
             )
         dose = str(med.get("dose", "")).strip()
         if dose and not is_valid_dose(dose):
             return DrugSafetyResult(
-                safe=False,
+                status="invalid_medication",
                 disqualify=True,
                 issues=[f"Malformed medication dose '{dose}' for {name}."],
             )
@@ -295,7 +323,7 @@ async def check_medications_and_interactions(
                 issues.append(f"Unsafe interaction detected: {med_name} + {intr_name}.")
 
     return DrugSafetyResult(
-        safe=not issues,
+        status="interaction_detected" if issues else "no_checked_interaction_found",
         disqualify=bool(issues),
         issues=issues,
         normalized_rxcuis=rxcuis,

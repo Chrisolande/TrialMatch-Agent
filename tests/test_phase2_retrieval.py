@@ -66,3 +66,23 @@ def test_hybrid_retrieve_bypasses_under_threshold_and_fuses_at_threshold() -> No
     )
     ranked = hybrid_retrieve(patient, large_corpus, top_k=5, threshold=10)
     assert ranked[0].nct_id == "NCT_TARGET"
+
+
+def test_hybrid_retrieve_ranks_small_corpus_by_default_and_uses_dense_embedder() -> None:
+    patient = PatientProfile(
+        age=55,
+        sex="female",
+        primary_condition="pulmonary adenocarcinoma",
+    )
+    corpus = [
+        TrialRecord(nct_id="NCT_LEX", title="Pulmonary unrelated study", status="RECRUITING"),
+        TrialRecord(nct_id="NCT_SEM", title="Lung tumor targeted trial", status="RECRUITING"),
+    ]
+
+    def fake_embedder(texts: list[str]) -> list[list[float]]:
+        # Query aligns strongly with NCT_SEM (index 2) over NCT_LEX (index 1).
+        return [[1.0, 0.0], [0.0, 1.0], [0.99, 0.01]]
+
+    ranked = hybrid_retrieve(patient, corpus, top_k=2, embedder=fake_embedder)
+    assert len(ranked) == 2
+    assert {t.nct_id for t in ranked} == {"NCT_LEX", "NCT_SEM"}

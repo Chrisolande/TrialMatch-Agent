@@ -5,6 +5,8 @@ from __future__ import annotations
 import base64
 import json
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
 
@@ -158,16 +160,41 @@ def decrypt_json(token: str, fernet: Fernet) -> dict[str, Any] | None:
 
 
 def build_checkpointer(dsn: str | None = None) -> Any:
-    """Build encrypted AsyncPostgresSaver when DSN + LANGGRAPH_AES_KEY are configured, else InMemorySaver."""
+    """Build SQLite, Postgres, or InMemory LangGraph checkpointer (with optional AES encryption)."""
     from langgraph.checkpoint.memory import InMemorySaver
 
-    if not dsn:
+    if not dsn or not dsn.strip():
         return InMemorySaver()
-    from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-
+    target = dsn.strip()
+    serde = None
     if os.getenv("LANGGRAPH_AES_KEY", "").strip():
         from langgraph.checkpoint.serde.encrypted import EncryptedSerializer
 
         serde = EncryptedSerializer.from_pycryptodome_aes()
-        return AsyncPostgresSaver.from_conn_string(dsn, serde=serde)
-    return AsyncPostgresSaver.from_conn_string(dsn)
+
+    if target.startswith(("postgresql://", "postgres://")):
+        from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+
+        return (
+            AsyncPostgresSaver.from_conn_string(target, serde=serde)
+            if serde is not None
+            else AsyncPostgresSaver.from_conn_string(target)
+        )
+
+    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+    db_path = target.removeprefix("sqlite:///").removeprefix("sqlite://")
+    return AsyncSqliteSaver.from_conn_string(db_path)
+
+
+@asynccontextmanager
+async def open_checkpointer(dsn: str | None = None) -> AsyncIterator[Any]:
+    """Async context manager yielding a ready-to-use LangGraph checkpointer (in-memory or durable)."""
+    cp = build_checkpointer(dsn)
+    if hasattr(cp, "__aenter__"):
+        async with cp as active:
+            if hasattr(active, "setup"):
+                await active.setup()
+            yield active
+    else:
+        yield cp

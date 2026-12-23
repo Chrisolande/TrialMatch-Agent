@@ -7,8 +7,10 @@ import re
 from collections import Counter
 from collections.abc import Callable
 
+import httpx
 from rank_bm25 import BM25Okapi
 
+from trialmatch.config import Settings
 from trialmatch.models import PatientProfile, TrialRecord
 
 _INACTIVE_STATUSES: frozenset[str] = frozenset(
@@ -128,18 +130,41 @@ def reciprocal_rank_fusion(
     return sorted(scores.items(), key=lambda pair: (-pair[1], pair[0]))
 
 
+def build_ollama_embedder(settings: Settings) -> Embedder | None:
+    """Build a real dense embedding callable backed by Ollama /api/embed when configured."""
+    model = settings.embedding_model.strip()
+    if not model or settings.llm_provider != "ollama":
+        return None
+    url = f"{settings.ollama_base_url.rstrip('/')}/api/embed"
+
+    def _embed(texts: list[str]) -> list[list[float]]:
+        resp = httpx.post(
+            url,
+            json={"model": model, "input": texts},
+            timeout=settings.llm_timeout_seconds,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        embeddings = data.get("embeddings")
+        if not isinstance(embeddings, list):
+            raise RuntimeError("Unexpected Ollama /api/embed response format.")
+        return [[float(x) for x in vec] for vec in embeddings]
+
+    return _embed
+
+
 def hybrid_retrieve(
     patient: PatientProfile,
     corpus: list[TrialRecord],
     *,
     top_k: int = 15,
-    threshold: int = 1500,
+    threshold: int = 0,
     embedder: Embedder | None = None,
 ) -> list[TrialRecord]:
-    """TrialGPT 2.0 hybrid retrieval: pass corpus directly if < threshold, else BM25 + dense RRF."""
+    """Rank candidate trials via BM25 + dense (or lexical fallback) RRF whenever pool >= threshold."""
     if not corpus:
         return []
-    if len(corpus) < threshold:
+    if len(corpus) == 1 or (threshold > 0 and len(corpus) < threshold):
         return corpus[:top_k]
 
     query_text = _patient_query_text(patient)

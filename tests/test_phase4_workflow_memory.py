@@ -112,7 +112,11 @@ async def test_run_matching_pipeline_end_to_end_offline() -> None:
     reader_md, trace, fits = await run_matching_pipeline(patient, corpus, gw, playbook=pb)
     assert len(fits) == 1
     assert fits[0].nct_id == "NCT100"
-    assert fits[0].category == "Highly Recommended"
+    assert fits[0].eligibility_status == "REQUIRES_REVIEW"
+    assert fits[0].category == "Possible Match"
+    assert fits[0].fit_score == 89
+    assert len(trace.events) == 2
+    assert all(ev.success for ev in trace.events)
     assert trace.prefilter_dropped["NCT_CLOSED"] == "inactive_status:COMPLETED"
     assert trace.claims_admitted == 1
     assert trace.claims_downgraded_unverified == 0
@@ -166,7 +170,9 @@ def test_cli_match_hitl_interrupt_and_resume(
         encoding="utf-8",
     )
 
-    async def fake_fetch(condition: str, page_size: int = 5) -> tuple[list[TrialRecord], SourceManifest]:
+    async def fake_fetch(
+        condition: str, page_size: int = 20, max_pages: int = 2
+    ) -> tuple[list[TrialRecord], SourceManifest]:
         return (
             [TrialRecord(nct_id="NCT200", title="Test", status="RECRUITING")],
             SourceManifest(
@@ -292,8 +298,8 @@ async def test_langgraph_hitl_routes_natively_to_rescore_node() -> None:
             "clinician_response": None,
             "status": "pending",
             "reader_md": "",
-            "audit_trace": prior_trace,
-            "fits": [prior_fit],
+            "audit_trace": prior_trace.model_dump(mode="json"),
+            "fits": [prior_fit.model_dump(mode="json")],
         },
         config=cfg,
         version="v2",
@@ -306,8 +312,97 @@ async def test_langgraph_hitl_routes_natively_to_rescore_node() -> None:
     )
     state = resumed.value
     assert state["status"] == "rescored"
-    assert state["fits"][0].fit_score == 92
-    assert state["fits"][0].category == "Highly Recommended"
-    assert "hitl_rescored:1_trials" in state["audit_trace"].warnings
+    assert state["fits"][0]["fit_score"] == 92
+    assert state["fits"][0]["category"] == "Highly Recommended"
+    assert "hitl_rescored:1_trials" in state["audit_trace"]["warnings"]
     assert len(store.active_notes()) == 1
     assert "NCT300" in state["reader_md"]
+
+
+async def test_durable_sqlite_hitl_survives_process_restart(tmp_path: Any) -> None:
+    from trialmatch.memory import open_checkpointer
+    from trialmatch.models import AuditTrace, VersionStamp
+
+    db_file = tmp_path / "hitl_checkpoints.db"
+    cfg = {"configurable": {"thread_id": "restart-thread-1"}}
+
+    async def fake_llm(messages: list[dict[str, str]], model: str) -> str:
+        sys_msg = messages[0]["content"]
+        if "quarantined data parser" in sys_msg:
+            return json.dumps(
+                {
+                    "have_enough_information": True,
+                    "inclusion": [{"text": "ECOG 0-1", "category": "other"}],
+                    "exclusion": [],
+                }
+            )
+        return json.dumps(
+            {
+                "fit_score": 91,
+                "confidence": 0.9,
+                "missing_information": [],
+                "rationale": "Confirmed after restart.",
+                "claims": [
+                    {
+                        "criterion_text": "ECOG 0-1",
+                        "criterion_type": "inclusion",
+                        "is_hard_exclusion": False,
+                        "status": "MEETS",
+                        "patient_quote": "ECOG=1",
+                        "protocol_quote": "ECOG 0-1",
+                    }
+                ],
+            }
+        )
+
+    patient = PatientProfile(patient_id="p-restart", age=54, sex="female", primary_condition="NSCLC")
+    trial = TrialRecord(
+        nct_id="NCT400",
+        title="Durable Trial",
+        status="RECRUITING",
+        eligibility_text="Inclusion: ECOG 0-1.",
+    )
+    prior_fit = TrialFit(
+        nct_id="NCT400", title="Durable Trial", fit_score=60, confidence=0.5, missing_information=["ECOG"]
+    )
+    prior_trace = AuditTrace(
+        run_id="r-restart",
+        version=VersionStamp(
+            code_version="2.0.0",
+            prompt_version="v2.0",
+            model="qwen2.5:7b",
+            policy_version="none",
+            corpus_snapshot="live",
+        ),
+    )
+    gw = LLMGateway(settings=Settings(llm_provider="ollama"), caller=fake_llm)
+
+    # Process 1: pause and exit context (closing SQLite connection)
+    async with open_checkpointer(str(db_file)) as cp1:
+        g1 = build_hitl_review_graph(checkpointer=cp1, patient=patient, trials=[trial], gateway=gw)
+        paused = await g1.ainvoke(
+            {
+                "patient_id": patient.patient_id,
+                "missing_items": ["ECOG"],
+                "clinician_response": None,
+                "status": "pending",
+                "reader_md": "",
+                "audit_trace": prior_trace.model_dump(mode="json"),
+                "fits": [prior_fit.model_dump(mode="json")],
+            },
+            config=cfg,
+            version="v2",
+        )
+        assert len(paused.interrupts) == 1
+
+    # Process 2: fresh graph + fresh SQLite connection resumes seamlessly
+    async with open_checkpointer(str(db_file)) as cp2:
+        g2 = build_hitl_review_graph(checkpointer=cp2, patient=patient, trials=[trial], gateway=gw)
+        resumed = await g2.ainvoke(
+            Command(resume={"approved": True, "note": "ECOG=1"}),
+            config=cfg,
+            version="v2",
+        )
+        assert resumed.value["status"] == "rescored"
+        assert resumed.value["fits"][0]["fit_score"] == 91
+        assert resumed.value["fits"][0]["eligibility_status"] == "POTENTIALLY_ELIGIBLE"
