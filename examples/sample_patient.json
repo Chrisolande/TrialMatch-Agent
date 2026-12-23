@@ -1,0 +1,17 @@
+{
+  "patient_id": "SYNTH-001",
+  "age": 58,
+  "sex": "female",
+  "primary_condition": "Non-Small Cell Lung Cancer",
+  "conditions": ["Stage IIIB NSCLC", "Mild hypertension"],
+  "biomarkers": ["EGFR L858R", "PD-L1 40%"],
+  "medications": [
+    {"name": "lisinopril", "dose": "10 mg", "frequency": "daily"}
+  ],
+  "labs": [
+    {"name": "eGFR", "value": 72, "unit": "mL/min"},
+    {"name": "ANC", "value": 3.4, "unit": "10^9/L"}
+  ],
+  "prior_treatments": ["platinum-doublet chemotherapy"],
+  "clinical_note": "Name: Synthetic Demo, MRN: DEMO-0001, DOB 1968-04-12. ECOG 1, no active CNS metastases."
+}

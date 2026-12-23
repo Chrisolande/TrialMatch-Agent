@@ -7,7 +7,6 @@ import re
 from loguru import logger
 from pydantic import BaseModel, Field
 
-from trialmatch.config import get_settings
 from trialmatch.criteria import ParsedCriteriaOutput
 from trialmatch.gateway import ContextBundle, LLMGateway
 from trialmatch.models import (
@@ -142,10 +141,16 @@ async def evaluate_trial(
     gateway: LLMGateway,
     *,
     policy_text: str = "",
+    slot_tokens_out: dict[str, int] | None = None,
 ) -> tuple[TrialFit, int, bool]:
     """Evaluate a single trial in an isolated DAG frame (O(depth)); returns (fit, downgraded, fallback)."""
-    settings = get_settings()
+    settings = gateway._settings
     patient_text = format_patient_snapshot(patient, lab_staleness_days=settings.lab_staleness_days)
+    verify_patient_text = patient_text
+    if not settings.is_local_provider() and settings.llm_privacy_mode == "deidentified":
+        from trialmatch.privacy import redact_phi_text
+
+        verify_patient_text = redact_phi_text(patient_text).text
     protocol_text = format_criteria_snapshot(parsed_criteria, trial)
 
     bundle = ContextBundle(
@@ -176,6 +181,10 @@ async def evaluate_trial(
             0,
             True,
         )
+    finally:
+        if slot_tokens_out is not None:
+            for slot, count in bundle.slot_tokens.items():
+                slot_tokens_out[slot] = slot_tokens_out.get(slot, 0) + count
 
     raw_claims = [
         SourceBackedClaim(
@@ -192,7 +201,7 @@ async def evaluate_trial(
         for idx, c in enumerate(raw.claims)
     ]
     verified_claims, downgraded = verify_claim_quotes(
-        raw_claims, patient_text, trial.eligibility_text
+        raw_claims, verify_patient_text, trial.eligibility_text
     )
     adjusted_conf = raw.confidence
     if downgraded:

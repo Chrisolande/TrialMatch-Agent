@@ -124,8 +124,8 @@ def match_cmd(
     patient = PatientProfile.model_validate_json(profile_path.read_text(encoding="utf-8"))
 
     async def _run() -> tuple[str, Any, list[TrialFit]]:
-        trials, _ = await fetch_trials(patient.primary_condition)
-        return await run_matching_pipeline(patient, trials, LLMGateway())
+        trials, manifest = await fetch_trials(patient.primary_condition, page_size=5)
+        return await run_matching_pipeline(patient, trials, LLMGateway(), manifests=[manifest])
 
     reader_md, trace, fits = asyncio.run(_run())
     console.print(reader_md)

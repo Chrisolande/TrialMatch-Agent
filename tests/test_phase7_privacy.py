@@ -105,3 +105,110 @@ def test_redact_phi_uses_presidio_when_available(monkeypatch: pytest.MonkeyPatch
     assert "<PERSON>" in res.text
     assert "<MRN>" in res.text
     assert "ECOG 0" in res.text
+
+
+async def test_judge_verifies_quotes_against_redacted_text_in_deidentified_mode() -> None:
+    from trialmatch.criteria import ParsedCriteriaOutput, ParsedCriterion
+    from trialmatch.judge import evaluate_trial
+    from trialmatch.models import PatientProfile, TrialRecord
+
+    async def _fake_caller(messages: list[dict[str, str]], model_name: str) -> str:
+        return (
+            '{"fit_score": 92, "confidence": 0.9, '
+            '"eligible_reasons": ["ECOG 1"], "ineligible_reasons": [], '
+            '"missing_information": [], "rationale": "Strong fit.", '
+            '"claims": [{"criterion_text": "ECOG 0-2", "criterion_type": "inclusion", '
+            '"is_hard_exclusion": false, "status": "MEETS", '
+            '"patient_quote": "DOB <DATE>, ECOG 1", '
+            '"protocol_quote": "ECOG 0-2", "rationale": "Matches"}]}'
+        )
+
+    cfg = Settings(
+        llm_provider="kaggle",
+        llm_privacy_mode="deidentified",
+        clinical_data_external_llm_consent=True,
+    )
+    gw = LLMGateway(settings=cfg, caller=_fake_caller)
+    patient = PatientProfile(
+        patient_id="p-deid",
+        age=50,
+        sex="female",
+        primary_condition="NSCLC",
+        clinical_note="DOB 1976-02-10, ECOG 1",
+    )
+    trial = TrialRecord(
+        nct_id="NCT000999",
+        title="Test Trial",
+        status="RECRUITING",
+        eligibility_text="Inclusion: ECOG 0-2",
+    )
+    parsed = ParsedCriteriaOutput(
+        have_enough_information=True,
+        inclusion=[ParsedCriterion(text="ECOG 0-2", category="other")],
+    )
+    tokens: dict[str, int] = {}
+    fit, downgraded, fallback = await evaluate_trial(
+        patient, trial, parsed, gw, slot_tokens_out=tokens
+    )
+    assert not fallback
+    assert downgraded == 0
+    assert fit.claims[0].quote_verified is True
+    assert fit.claims[0].status == "MEETS"
+    assert tokens.get("patient", 0) > 0
+
+
+async def test_workflow_populates_audit_manifests_and_slot_tokens() -> None:
+    import json
+
+    from trialmatch.models import PatientProfile, SourceManifest, TrialRecord
+    from trialmatch.workflow import run_matching_pipeline
+
+    async def _fake_caller(messages: list[dict[str, str]], model_name: str) -> str:
+        sys_msg = messages[0]["content"]
+        if "quarantined data parser" in sys_msg:
+            return json.dumps(
+                {
+                    "have_enough_information": True,
+                    "inclusion": [{"text": "Age >= 18", "category": "age", "is_hard_exclusion": False}],
+                    "exclusion": [],
+                }
+            )
+        return json.dumps(
+            {
+                "fit_score": 88,
+                "confidence": 0.85,
+                "eligible_reasons": ["Age 50"],
+                "ineligible_reasons": [],
+                "missing_information": [],
+                "rationale": "Possible match.",
+                "claims": [],
+            }
+        )
+
+    cfg = Settings(
+        llm_provider="kaggle",
+        llm_privacy_mode="deidentified",
+        clinical_data_external_llm_consent=True,
+    )
+    patient = PatientProfile(patient_id="p-audit", age=50, sex="male", primary_condition="NSCLC")
+    trial = TrialRecord(
+        nct_id="NCT000123",
+        title="Audit Trial",
+        status="RECRUITING",
+        eligibility_text="Inclusion: Age >= 18",
+    )
+    manifest = SourceManifest(
+        source_id="ctgov:NCT000123",
+        source_type="ctgov",
+        locator="https://clinicaltrials.gov/study/NCT000123",
+        content_sha256="abc123",
+        trust="untrusted",
+    )
+    _, trace, _ = await run_matching_pipeline(
+        patient, [trial], LLMGateway(settings=cfg, caller=_fake_caller), manifests=[manifest]
+    )
+    assert len(trace.manifests) == 1
+    assert trace.manifests[0].source_id == "ctgov:NCT000123"
+    assert trace.slot_tokens.get("system", 0) > 0
+    assert trace.slot_tokens.get("external", 0) > 0
+

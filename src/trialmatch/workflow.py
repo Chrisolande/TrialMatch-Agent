@@ -15,7 +15,14 @@ from trialmatch.criteria import NotEnoughInformationError, parse_trial_criteria_
 from trialmatch.gateway import LLMGateway
 from trialmatch.judge import evaluate_trial, rank_trial_fits
 from trialmatch.memory import PolicyPlaybook
-from trialmatch.models import AuditTrace, PatientProfile, TrialFit, TrialRecord, VersionStamp
+from trialmatch.models import (
+    AuditTrace,
+    PatientProfile,
+    SourceManifest,
+    TrialFit,
+    TrialRecord,
+    VersionStamp,
+)
 from trialmatch.report import build_dual_report
 from trialmatch.retrieval import hybrid_retrieve, prefilter_trials
 
@@ -25,8 +32,9 @@ async def _evaluate_single_branch(
     trial: TrialRecord,
     gateway: LLMGateway,
     policy_text: str,
-) -> tuple[TrialFit, int, bool, str | None]:
+) -> tuple[TrialFit, int, bool, str | None, dict[str, int]]:
     """Isolated DAG frame (O(depth)): parse via CaMeL Q-LLM, then judge 1 trial."""
+    branch_tokens: dict[str, int] = {}
     try:
         parsed = await parse_trial_criteria_quarantined(trial, gateway)
     except NotEnoughInformationError as exc:
@@ -42,11 +50,17 @@ async def _evaluate_single_branch(
             0,
             True,
             str(exc),
+            branch_tokens,
         )
     fit, downgraded, fallback = await evaluate_trial(
-        patient, trial, parsed, gateway, policy_text=policy_text
+        patient,
+        trial,
+        parsed,
+        gateway,
+        policy_text=policy_text,
+        slot_tokens_out=branch_tokens,
     )
-    return fit, downgraded, fallback, None
+    return fit, downgraded, fallback, None, branch_tokens
 
 
 async def run_matching_pipeline(
@@ -57,6 +71,7 @@ async def run_matching_pipeline(
     playbook: PolicyPlaybook | None = None,
     settings: Settings | None = None,
     run_id: str | None = None,
+    manifests: list[SourceManifest] | None = None,
 ) -> tuple[str, AuditTrace, list[TrialFit]]:
     """Code-owned async workflow: retrieve -> prefilter -> gather(trial) -> rank -> dual report."""
     cfg = settings or get_settings()
@@ -80,12 +95,15 @@ async def run_matching_pipeline(
     any_fallback = False
     warnings: list[str] = []
     claims_admitted = 0
+    total_slot_tokens: dict[str, int] = {}
 
-    for fit, downgraded, fallback, warn in branches:
+    for fit, downgraded, fallback, warn, branch_tokens in branches:
         fits.append(fit)
         total_downgraded += downgraded
         any_fallback = any_fallback or fallback
         claims_admitted += len(fit.claims)
+        for slot, count in branch_tokens.items():
+            total_slot_tokens[slot] = total_slot_tokens.get(slot, 0) + count
         if warn:
             warnings.append(warn)
 
@@ -99,7 +117,9 @@ async def run_matching_pipeline(
             policy_version=playbook.version if playbook else "none",
             corpus_snapshot=cfg.corpus_snapshot,
         ),
+        manifests=list(manifests or []),
         prefilter_dropped=dropped,
+        slot_tokens=total_slot_tokens,
         claims_admitted=claims_admitted,
         claims_downgraded_unverified=total_downgraded,
         fallback_used=any_fallback,
