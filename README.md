@@ -50,7 +50,7 @@ Exposes 5 typed **FastMCP** tools (zero unsandboxed Python REPL):
 ---
 
 ## Security Threat Model
-- **Fail-closed consent & privacy:** `Settings.assert_llm_allowed()` blocks external PHI calls unless `LLM_PRIVACY_MODE` allows it *and* `CLINICAL_DATA_EXTERNAL_LLM_CONSENT=true` (local `ollama` bypasses).
+- **Fail-closed consent & privacy:** `Settings.assert_llm_allowed()` blocks external PHI calls unless `LLM_PRIVACY_MODE` allows it *and* `CLINICAL_DATA_EXTERNAL_LLM_CONSENT=true` (local `ollama` bypasses). In `LLM_PRIVACY_MODE=deidentified`, `src/trialmatch/privacy.py` automatically masks direct identifiers (emails, phones, SSNs, MRNs, labeled names, dates, addresses, IPs; plus optional Presidio NER via `uv sync --extra phi`) before any remote call.
 - **Prompt-injection isolation:** Untrusted CT.gov text enters only the tool-less `Q-LLM`; unverified quotes are downgraded to `UNCERTAIN` in Python.
 - **No unauthenticated proxy / SSRF:** `verify_mcp_bearer_token()` fails closed; `validate_webhook_url()` resolves DNS (`socket.getaddrinfo()`) and rejects private/loopback/metadata IPs; webhooks emit metadata counts only (no report text) with optional HMAC-SHA256 signing.
 - **Encrypted persistence & safe logging:** 32-byte Fernet validation, LangGraph `EncryptedSerializer.from_pycryptodome_aes()`, and Loguru `diagnose=False`.

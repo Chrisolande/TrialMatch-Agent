@@ -34,6 +34,12 @@ dependencies = [
     "rank-bm25>=0.2.2",
 ]
 
+[project.optional-dependencies]
+phi = [
+    "presidio-analyzer>=2.2.0",
+    "presidio-anonymizer>=2.2.0",
+]
+
 [project.scripts]
 trialmatch = "trialmatch.cli:app"
 

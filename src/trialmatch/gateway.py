@@ -137,9 +137,32 @@ class LLMGateway:
         tier: Literal["fast", "reasoning"] = "fast",
         node_name: str = "",
     ) -> T:
-        """Enforce consent/privacy, check slot budgets, retry transiently, and repair JSON."""
+        """Enforce consent/privacy, de-identify if configured, check budgets, retry, and repair JSON."""
         self._settings.assert_llm_allowed(contains_phi=contains_phi, node_name=node_name)
-        messages = bundle.build_messages(self._settings)
+        effective_bundle = bundle
+        if (
+            contains_phi
+            and not self._settings.is_local_provider()
+            and self._settings.llm_privacy_mode == "deidentified"
+            and bundle.patient
+        ):
+            from trialmatch.privacy import redact_phi_text
+
+            redacted = redact_phi_text(bundle.patient)
+            effective_bundle = ContextBundle(
+                system=bundle.system,
+                policy=bundle.policy,
+                patient=redacted.text,
+                external=bundle.external,
+            )
+            logger.info(
+                "De-identified patient context for {} (backend={}, counts={})",
+                node_name or "llm",
+                redacted.backend,
+                redacted.redactions,
+            )
+        messages = effective_bundle.build_messages(self._settings)
+        bundle.slot_tokens.update(effective_bundle.slot_tokens)
         model_name = self._model_for_tier(tier)
         caller = self._caller or self._default_call
 
