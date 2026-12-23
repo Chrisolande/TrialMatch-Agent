@@ -199,8 +199,23 @@ def test_cli_match_hitl_interrupt_and_resume(
         ]
         return "# Report\nNCT200", trace, fits
 
+    async def fake_rescore(
+        patient: PatientProfile,
+        trials: list[TrialRecord],
+        prior_fits: list[TrialFit],
+        prior_trace: AuditTrace,
+        note: str,
+        gw: Any,
+    ) -> tuple[str, AuditTrace, list[TrialFit]]:
+        updated_fits = [TrialFit(nct_id="NCT200", fit_score=93, confidence=0.9)]
+        updated_trace = prior_trace.model_copy(
+            update={"warnings": [*prior_trace.warnings, "hitl_rescored:1_trials"]}
+        )
+        return "# Updated Report\nNCT200", updated_trace, updated_fits
+
     monkeypatch.setattr("trialmatch.cli.fetch_trials", fake_fetch)
     monkeypatch.setattr("trialmatch.cli.run_matching_pipeline", fake_pipeline)
+    monkeypatch.setattr("trialmatch.cli.rescore_with_clinician_update", fake_rescore)
 
     runner = CliRunner()
     result = runner.invoke(
@@ -212,5 +227,65 @@ def test_cli_match_hitl_interrupt_and_resume(
     assert "HITL review required" in result.output
     assert "Baseline Brain MRI" in result.output
     assert "HITL review recorded: status=reviewed, approved=True" in result.output
+    assert "Updated report after HITL re-scoring:" in result.output
     audit_data = json.loads(audit_file.read_text(encoding="utf-8"))
     assert "hitl_review:reviewed:approved=True:note=MRI ordered" in audit_data["warnings"]
+    assert "hitl_rescored:1_trials" in audit_data["warnings"]
+
+
+async def test_rescore_with_clinician_update_recomputes_uncertain_trials() -> None:
+    from trialmatch.models import AuditTrace, VersionStamp
+    from trialmatch.workflow import rescore_with_clinician_update
+
+    async def fake_llm(messages: list[dict[str, str]], model: str) -> str:
+        sys_msg = messages[0]["content"]
+        user_msg = messages[1]["content"]
+        if "quarantined data parser" in sys_msg:
+            return json.dumps(
+                {
+                    "have_enough_information": True,
+                    "inclusion": [{"text": "ECOG 0-1", "category": "other"}],
+                    "exclusion": [],
+                }
+            )
+        has_ecog = "ecog=1" in user_msg.lower()
+        return json.dumps(
+            {
+                "fit_score": 92 if has_ecog else 60,
+                "confidence": 0.9 if has_ecog else 0.5,
+                "missing_information": [] if has_ecog else ["ECOG"],
+                "rationale": "Updated with ECOG=1" if has_ecog else "Missing ECOG",
+                "claims": [],
+            }
+        )
+
+    patient = PatientProfile(patient_id="p-hitl", age=54, sex="female", primary_condition="NSCLC")
+    trial = TrialRecord(
+        nct_id="NCT300",
+        title="ECOG Trial",
+        status="RECRUITING",
+        eligibility_text="Inclusion: ECOG 0-1.",
+    )
+    prior_fit = TrialFit(
+        nct_id="NCT300", title="ECOG Trial", fit_score=60, confidence=0.5, missing_information=["ECOG"]
+    )
+    prior_trace = AuditTrace(
+        run_id="r-hitl",
+        version=VersionStamp(
+            code_version="2.0.0",
+            prompt_version="v2.0",
+            model="qwen2.5:7b",
+            policy_version="none",
+            corpus_snapshot="live",
+        ),
+    )
+    store = PatientMemoryStore()
+    gw = LLMGateway(settings=Settings(llm_provider="ollama"), caller=fake_llm)
+    md, trace, fits = await rescore_with_clinician_update(
+        patient, [trial], [prior_fit], prior_trace, "ECOG=1 confirmed", gw, memory_store=store
+    )
+    assert fits[0].fit_score == 92
+    assert fits[0].category == "Highly Recommended"
+    assert "hitl_rescored:1_trials" in trace.warnings
+    assert len(store.active_notes()) == 1
+    assert "NCT300" in md

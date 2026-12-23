@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --all-groups
+      - run: uv run pytest --cov=trialmatch
+      - run: uv run ruff check .
+      - run: uv run mypy src/trialmatch
+      - run: uv run bandit -r src/trialmatch -ll
+      - run: uv run python evals/run_eval.py

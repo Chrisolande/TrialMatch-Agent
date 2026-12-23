@@ -23,8 +23,12 @@ from trialmatch.config import get_settings
 from trialmatch.gateway import LLMGateway
 from trialmatch.kaggle_runner import KaggleRunner
 from trialmatch.mcp_server import fetch_trials, mcp
-from trialmatch.models import PatientProfile, TrialFit
-from trialmatch.workflow import build_hitl_review_graph, run_matching_pipeline
+from trialmatch.models import PatientProfile, TrialFit, TrialRecord
+from trialmatch.workflow import (
+    build_hitl_review_graph,
+    rescore_with_clinician_update,
+    run_matching_pipeline,
+)
 
 app = typer.Typer(help="TrialMatch v2 — paper-grounded clinical trial matching harness")
 kaggle_app = typer.Typer(help="Manage Kaggle GPU kernel & free Ollama inference")
@@ -129,11 +133,14 @@ def match_cmd(
     configure_logging()
     patient = PatientProfile.model_validate_json(profile_path.read_text(encoding="utf-8"))
 
-    async def _run() -> tuple[str, Any, list[TrialFit]]:
-        trials, manifest = await fetch_trials(patient.primary_condition, page_size=5)
-        return await run_matching_pipeline(patient, trials, LLMGateway(), manifests=[manifest])
+    gw = LLMGateway()
 
-    reader_md, trace, fits = asyncio.run(_run())
+    async def _run() -> tuple[str, Any, list[TrialFit], list[TrialRecord]]:
+        trials, manifest = await fetch_trials(patient.primary_condition, page_size=5)
+        md, tr, fs = await run_matching_pipeline(patient, trials, gw, manifests=[manifest])
+        return md, tr, fs, trials
+
+    reader_md, trace, fits, fetched_trials = asyncio.run(_run())
     console.print(reader_md)
 
     if hitl:
@@ -158,7 +165,7 @@ def match_cmd(
                 for item in missing_items:
                     console.print(f"- {item}")
                 approved = typer.confirm("Approve proceeding with uncertainty?", default=True)
-                note = typer.prompt("Clinician note (optional)", default="")
+                note = typer.prompt("Clinician note / missing values (optional)", default="")
                 resumed = graph.invoke(
                     Command(resume={"approved": approved, "note": note}),
                     config=cfg,
@@ -169,6 +176,14 @@ def match_cmd(
                     f"hitl_review:{status}:approved={approved}" + (f":note={note}" if note else "")
                 )
                 console.print(f"HITL review recorded: status={status}, approved={approved}")
+                if approved and note.strip():
+                    reader_md, trace, fits = asyncio.run(
+                        rescore_with_clinician_update(
+                            patient, fetched_trials, fits, trace, note, gw
+                        )
+                    )
+                    console.print("\n[bold green]Updated report after HITL re-scoring:[/bold green]")
+                    console.print(reader_md)
 
     if audit_out:
         audit_out.write_text(trace.model_dump_json(indent=2), encoding="utf-8")

@@ -321,7 +321,7 @@ print("{_JSON_START}" + json.dumps({{"gpu": gpu, "ollama_running": ollama_runnin
         """Install/start Ollama on the Kaggle GPU kernel and pull the requested open-source model."""
         safe_model = validate_model_name(model)
         snippet = f"""
-import json, shutil, subprocess, time, urllib.request
+import json, os, shutil, subprocess, time, urllib.request
 model = {safe_model!r}
 if shutil.which("ollama") is None:
     if shutil.which("zstd") is None and shutil.which("apt-get") is not None:
@@ -336,7 +336,8 @@ try:
     _tags()
 except Exception:
     log_fh = open("/tmp/ollama_serve.log", "ab")
-    subprocess.Popen(["ollama", "serve"], stdout=log_fh, stderr=log_fh, start_new_session=True)
+    serve_env = {{**os.environ, "OLLAMA_NUM_PARALLEL": "2", "OLLAMA_FLASH_ATTENTION": "1"}}
+    subprocess.Popen(["ollama", "serve"], stdout=log_fh, stderr=log_fh, env=serve_env, start_new_session=True)
     for _ in range(30):
         time.sleep(1)
         try:

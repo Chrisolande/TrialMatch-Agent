@@ -14,7 +14,7 @@ from trialmatch.config import Settings, get_settings
 from trialmatch.criteria import NotEnoughInformationError, parse_trial_criteria_quarantined
 from trialmatch.gateway import LLMGateway
 from trialmatch.judge import evaluate_trial, rank_trial_fits
-from trialmatch.memory import PolicyPlaybook
+from trialmatch.memory import PatientMemoryStore, PolicyPlaybook
 from trialmatch.models import (
     AuditTrace,
     PatientProfile,
@@ -156,3 +156,65 @@ def build_hitl_review_graph(checkpointer: Any | None = None) -> Any:
     builder.add_edge(START, "clinician_review")
     builder.add_edge("clinician_review", END)
     return builder.compile(checkpointer=checkpointer or InMemorySaver())
+
+
+async def rescore_with_clinician_update(
+    patient: PatientProfile,
+    trials: list[TrialRecord],
+    prior_fits: list[TrialFit],
+    prior_trace: AuditTrace,
+    clinician_note: str,
+    gateway: LLMGateway,
+    *,
+    playbook: PolicyPlaybook | None = None,
+    memory_store: PatientMemoryStore | None = None,
+) -> tuple[str, AuditTrace, list[TrialFit]]:
+    """Patch patient context with clinician HITL reply, re-evaluate uncertain trials, and re-rank."""
+    note = clinician_note.strip()
+    if not note:
+        reader_md, final_trace = build_dual_report(patient, prior_fits, prior_trace)
+        return reader_md, final_trace, prior_fits
+
+    updated_note = f"{patient.clinical_note.strip()}\nClinician update: {note}".strip()
+    updated_patient = patient.model_copy(update={"clinical_note": updated_note})
+    if memory_store is not None:
+        memory_store.add_note(
+            f"hitl-{prior_trace.run_id}",
+            note,
+            keywords=[w.lower() for w in note.split() if len(w) > 2][:6],
+            tags=["hitl", "clinician_update"],
+            context="HITL review supplement",
+        )
+
+    uncertain_ids = {f.nct_id for f in prior_fits if f.missing_information}
+    by_id = {t.nct_id: t for t in trials}
+    policy_text = (
+        playbook.render_for_prompt(exclude_case_id=patient.patient_id) if playbook else ""
+    )
+    targets = [by_id[tid] for tid in uncertain_ids if tid in by_id]
+    branches = await asyncio.gather(
+        *[_evaluate_single_branch(updated_patient, t, gateway, policy_text) for t in targets]
+    )
+
+    refreshed = {fit.nct_id: fit for fit, _, _, _, _ in branches}
+    merged = [refreshed.get(f.nct_id, f) for f in prior_fits]
+    ranked = rank_trial_fits(merged)
+
+    new_tokens = dict(prior_trace.slot_tokens)
+    extra_downgraded = 0
+    for _, downgraded, _, _, b_tokens in branches:
+        extra_downgraded += downgraded
+        for slot, count in b_tokens.items():
+            new_tokens[slot] = new_tokens.get(slot, 0) + count
+
+    updated_trace = prior_trace.model_copy(
+        update={
+            "slot_tokens": new_tokens,
+            "claims_admitted": sum(len(f.claims) for f in ranked),
+            "claims_downgraded_unverified": prior_trace.claims_downgraded_unverified
+            + extra_downgraded,
+            "warnings": [*prior_trace.warnings, f"hitl_rescored:{len(targets)}_trials"],
+        }
+    )
+    reader_md, final_trace = build_dual_report(updated_patient, ranked, updated_trace)
+    return reader_md, final_trace, ranked

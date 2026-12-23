@@ -6,6 +6,7 @@ from evals.run_eval import (
     compute_ndcg_at_k,
     compute_pass_k,
     compute_reversals,
+    format_comparison_markdown,
     format_scorecard_markdown,
     run_eval,
 )
@@ -42,8 +43,11 @@ async def test_offline_multi_specialty_eval_harness() -> None:
     assert metrics["OverRec"] == 0
     assert metrics["UnderRec"] == 0
     assert metrics["pass^3"] == 1.0
+    assert metrics["quote_verified_rate"] == 1.0
     md = format_scorecard_markdown(metrics)
     assert "nDCG@10" in md
+    cmp_md = format_comparison_markdown([metrics])
+    assert "offline-deterministic" in cmp_md
 
 
 def test_telemetry_graceful_noop_and_span() -> None:

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import math
+import time
 from pathlib import Path
 from typing import Any
 
@@ -142,15 +144,32 @@ def _deterministic_eval_caller() -> Any:
     return caller
 
 
-async def run_eval(vignettes_path: Path = VIGNETTES_PATH, k_runs: int = 3) -> dict[str, Any]:
-    """Run offline multi-specialty evaluation and return scorecard metrics."""
+async def run_eval(
+    vignettes_path: Path = VIGNETTES_PATH,
+    k_runs: int = 3,
+    *,
+    live: bool = False,
+    model: str | None = None,
+) -> dict[str, Any]:
+    """Run offline deterministic or live LLM multi-specialty evaluation and return metrics."""
     cases = json.loads(vignettes_path.read_text(encoding="utf-8"))
-    gw = LLMGateway(settings=Settings(llm_provider="ollama"), caller=_deterministic_eval_caller())
+    if live:
+        cfg = Settings()
+        if model:
+            cfg = cfg.model_copy(update={"fast_model": model, "reasoning_model": model})
+        gw = LLMGateway(settings=cfg)
+        model_label = f"{cfg.llm_provider}:{cfg.reasoning_model}"
+    else:
+        gw = LLMGateway(settings=Settings(llm_provider="ollama"), caller=_deterministic_eval_caller())
+        model_label = "offline-deterministic"
 
+    t0 = time.perf_counter()
     ndcgs: list[float] = []
     mrrs: list[float] = []
     over_total = 0
     under_total = 0
+    total_claims = 0
+    verified_claims = 0
     pass_matrix: list[list[bool]] = []
     action_traces: list[list[tuple[bool, bool, bool]]] = []
     goals: list[bool] = []
@@ -170,6 +189,9 @@ async def run_eval(vignettes_path: Path = VIGNETTES_PATH, k_runs: int = 3) -> di
             preds = {f.nct_id: f.category for f in fits}
             for dropped_id in trace.prefilter_dropped:
                 preds[dropped_id] = "Low Fit"
+            for fit in fits:
+                total_claims += len(fit.claims)
+                verified_claims += sum(1 for c in fit.claims if c.quote_verified)
             ok = all(preds.get(tid) == exp for tid, exp in expected.items())
             run_passes.append(ok)
             last_ranked = ranked_ids
@@ -185,12 +207,16 @@ async def run_eval(vignettes_path: Path = VIGNETTES_PATH, k_runs: int = 3) -> di
         action_traces.append([(True, False, False) for _ in last_ranked])
 
     clin = compute_clinagent_metrics(action_traces, goals)
+    quote_rate = round(verified_claims / total_claims, 3) if total_claims else 1.0
     return {
+        "model": model_label,
         "cases": len(cases),
         "nDCG@10": round(sum(ndcgs) / len(ndcgs), 3) if ndcgs else 0.0,
         "MRR": round(sum(mrrs) / len(mrrs), 3) if mrrs else 0.0,
         "OverRec": over_total,
         "UnderRec": under_total,
+        "quote_verified_rate": quote_rate,
+        "elapsed_s": round(time.perf_counter() - t0, 2),
         "pass^3": compute_pass_k(pass_matrix, k=k_runs),
         **clin,
     }
@@ -210,5 +236,37 @@ def format_scorecard_markdown(metrics: dict[str, Any]) -> str:
     return "\n".join(rows)
 
 
+def format_comparison_markdown(results: list[dict[str, Any]]) -> str:
+    """Format multi-model live benchmark results as a compact comparison table."""
+    lines = [
+        "| Model | nDCG@10 | MRR | OverRec/UnderRec | Quote Verified | pass^k | Elapsed |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for m in results:
+        lines.append(
+            f"| `{m['model']}` | {m['nDCG@10']:.3f} | {m['MRR']:.3f} | "
+            f"{m['OverRec']} / {m['UnderRec']} | {m['quote_verified_rate']:.3f} | "
+            f"{m['pass^3']:.3f} | {m['elapsed_s']:.1f}s |"
+        )
+    return "\n".join(lines)
+
+
+def _cli() -> None:
+    parser = argparse.ArgumentParser(description="Run TrialMatch v2 evaluation suite.")
+    parser.add_argument("--live", action="store_true", help="Benchmark live LLM provider from .env")
+    parser.add_argument("--models", type=str, default="", help="Comma-separated model names for --live")
+    parser.add_argument("--repeats", type=int, default=None, help="Repeats per case (default: 3 offline, 1 live)")
+    args = parser.parse_args()
+
+    if not args.live:
+        print(format_scorecard_markdown(asyncio.run(run_eval(k_runs=args.repeats or 3))))
+        return
+
+    repeats = args.repeats or 1
+    model_list = [m.strip() for m in args.models.split(",") if m.strip()] or [None]
+    results = [asyncio.run(run_eval(k_runs=repeats, live=True, model=m)) for m in model_list]
+    print(format_comparison_markdown(results))
+
+
 if __name__ == "__main__":
-    print(format_scorecard_markdown(asyncio.run(run_eval())))
+    _cli()
