@@ -14,5 +14,6 @@ RUN uv sync --frozen --no-dev \
     && chown -R appuser:appuser /app
 
 USER appuser
+ENV PYTHONPATH=/app
 EXPOSE 8000
 CMD ["uv", "run", "--no-sync", "trialmatch", "serve", "--host", "0.0.0.0", "--port", "8000"]
