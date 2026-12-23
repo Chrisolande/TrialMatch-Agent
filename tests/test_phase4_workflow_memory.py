@@ -206,6 +206,7 @@ def test_cli_match_hitl_interrupt_and_resume(
         prior_trace: AuditTrace,
         note: str,
         gw: Any,
+        **kwargs: Any,
     ) -> tuple[str, AuditTrace, list[TrialFit]]:
         updated_fits = [TrialFit(nct_id="NCT200", fit_score=93, confidence=0.9)]
         updated_trace = prior_trace.model_copy(
@@ -215,7 +216,7 @@ def test_cli_match_hitl_interrupt_and_resume(
 
     monkeypatch.setattr("trialmatch.cli.fetch_trials", fake_fetch)
     monkeypatch.setattr("trialmatch.cli.run_matching_pipeline", fake_pipeline)
-    monkeypatch.setattr("trialmatch.cli.rescore_with_clinician_update", fake_rescore)
+    monkeypatch.setattr("trialmatch.workflow.rescore_with_clinician_update", fake_rescore)
 
     runner = CliRunner()
     result = runner.invoke(
@@ -226,16 +227,15 @@ def test_cli_match_hitl_interrupt_and_resume(
     assert result.exit_code == 0, result.output
     assert "HITL review required" in result.output
     assert "Baseline Brain MRI" in result.output
-    assert "HITL review recorded: status=reviewed, approved=True" in result.output
-    assert "Updated report after HITL re-scoring:" in result.output
+    assert "HITL review recorded: status=rescored, approved=True" in result.output
+    assert "Updated report after LangGraph HITL re-scoring:" in result.output
     audit_data = json.loads(audit_file.read_text(encoding="utf-8"))
-    assert "hitl_review:reviewed:approved=True:note=MRI ordered" in audit_data["warnings"]
+    assert "hitl_review:rescored:approved=True:note=MRI ordered" in audit_data["warnings"]
     assert "hitl_rescored:1_trials" in audit_data["warnings"]
 
 
-async def test_rescore_with_clinician_update_recomputes_uncertain_trials() -> None:
+async def test_langgraph_hitl_routes_natively_to_rescore_node() -> None:
     from trialmatch.models import AuditTrace, VersionStamp
-    from trialmatch.workflow import rescore_with_clinician_update
 
     async def fake_llm(messages: list[dict[str, str]], model: str) -> str:
         sys_msg = messages[0]["content"]
@@ -281,11 +281,33 @@ async def test_rescore_with_clinician_update_recomputes_uncertain_trials() -> No
     )
     store = PatientMemoryStore()
     gw = LLMGateway(settings=Settings(llm_provider="ollama"), caller=fake_llm)
-    md, trace, fits = await rescore_with_clinician_update(
-        patient, [trial], [prior_fit], prior_trace, "ECOG=1 confirmed", gw, memory_store=store
+    graph = build_hitl_review_graph(
+        patient=patient, trials=[trial], gateway=gw, memory_store=store
     )
-    assert fits[0].fit_score == 92
-    assert fits[0].category == "Highly Recommended"
-    assert "hitl_rescored:1_trials" in trace.warnings
+    cfg = {"configurable": {"thread_id": "lg-rescore-1"}}
+    paused = await graph.ainvoke(
+        {
+            "patient_id": patient.patient_id,
+            "missing_items": ["ECOG"],
+            "clinician_response": None,
+            "status": "pending",
+            "reader_md": "",
+            "audit_trace": prior_trace,
+            "fits": [prior_fit],
+        },
+        config=cfg,
+        version="v2",
+    )
+    assert len(paused.interrupts) == 1
+    resumed = await graph.ainvoke(
+        Command(resume={"approved": True, "note": "ECOG=1 confirmed"}),
+        config=cfg,
+        version="v2",
+    )
+    state = resumed.value
+    assert state["status"] == "rescored"
+    assert state["fits"][0].fit_score == 92
+    assert state["fits"][0].category == "Highly Recommended"
+    assert "hitl_rescored:1_trials" in state["audit_trace"].warnings
     assert len(store.active_notes()) == 1
-    assert "NCT300" in md
+    assert "NCT300" in state["reader_md"]

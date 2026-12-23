@@ -24,11 +24,7 @@ from trialmatch.gateway import LLMGateway
 from trialmatch.kaggle_runner import KaggleRunner
 from trialmatch.mcp_server import fetch_trials, mcp
 from trialmatch.models import PatientProfile, TrialFit, TrialRecord
-from trialmatch.workflow import (
-    build_hitl_review_graph,
-    rescore_with_clinician_update,
-    run_matching_pipeline,
-)
+from trialmatch.workflow import build_hitl_review_graph, run_matching_pipeline
 
 app = typer.Typer(help="TrialMatch v2 — paper-grounded clinical trial matching harness")
 kaggle_app = typer.Typer(help="Manage Kaggle GPU kernel & free Ollama inference")
@@ -148,17 +144,24 @@ def match_cmd(
             dict.fromkeys(item for fit in fits for item in fit.missing_information if item.strip())
         )
         if missing_items:
-            graph = build_hitl_review_graph()
+            graph = build_hitl_review_graph(
+                patient=patient, trials=fetched_trials, gateway=gw
+            )
             cfg = {"configurable": {"thread_id": trace.run_id}}
-            paused = graph.invoke(
-                {
-                    "patient_id": patient.patient_id,
-                    "missing_items": missing_items,
-                    "clinician_response": None,
-                    "status": "pending",
-                },
-                config=cfg,
-                version="v2",
+            paused = asyncio.run(
+                graph.ainvoke(
+                    {
+                        "patient_id": patient.patient_id,
+                        "missing_items": missing_items,
+                        "clinician_response": None,
+                        "status": "pending",
+                        "reader_md": reader_md,
+                        "audit_trace": trace,
+                        "fits": fits,
+                    },
+                    config=cfg,
+                    version="v2",
+                )
             )
             if paused.interrupts:
                 console.print("\n[bold yellow]HITL review required — missing information:[/bold yellow]")
@@ -166,23 +169,26 @@ def match_cmd(
                     console.print(f"- {item}")
                 approved = typer.confirm("Approve proceeding with uncertainty?", default=True)
                 note = typer.prompt("Clinician note / missing values (optional)", default="")
-                resumed = graph.invoke(
-                    Command(resume={"approved": approved, "note": note}),
-                    config=cfg,
-                    version="v2",
+                resumed = asyncio.run(
+                    graph.ainvoke(
+                        Command(resume={"approved": approved, "note": note}),
+                        config=cfg,
+                        version="v2",
+                    )
                 )
-                status = resumed.value["status"]
+                state = resumed.value
+                status = state["status"]
+                if state.get("audit_trace") is not None:
+                    trace = state["audit_trace"]
+                if state.get("fits"):
+                    fits = state["fits"]
                 trace.warnings.append(
                     f"hitl_review:{status}:approved={approved}" + (f":note={note}" if note else "")
                 )
                 console.print(f"HITL review recorded: status={status}, approved={approved}")
-                if approved and note.strip():
-                    reader_md, trace, fits = asyncio.run(
-                        rescore_with_clinician_update(
-                            patient, fetched_trials, fits, trace, note, gw
-                        )
-                    )
-                    console.print("\n[bold green]Updated report after HITL re-scoring:[/bold green]")
+                if status == "rescored" and state.get("reader_md"):
+                    reader_md = state["reader_md"]
+                    console.print("\n[bold green]Updated report after LangGraph HITL re-scoring:[/bold green]")
                     console.print(reader_md)
 
     if audit_out:

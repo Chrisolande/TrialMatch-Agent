@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from typing import Any, TypedDict
+from typing import Any, Literal, TypedDict
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import interrupt
+from langgraph.types import Command, interrupt
 
 from trialmatch.config import Settings, get_settings
 from trialmatch.criteria import NotEnoughInformationError, parse_trial_criteria_quarantined
@@ -129,19 +129,33 @@ async def run_matching_pipeline(
     return reader_md, final_trace, ranked
 
 
-class ReviewState(TypedDict):
+class ReviewState(TypedDict, total=False):
     patient_id: str
     missing_items: list[str]
     clinician_response: dict[str, Any] | None
     status: str
+    reader_md: str
+    audit_trace: AuditTrace | None
+    fits: list[TrialFit]
 
 
-def build_hitl_review_graph(checkpointer: Any | None = None) -> Any:
-    """Compact LangGraph HITL pause/resume workflow using native interrupt()."""
+def build_hitl_review_graph(
+    checkpointer: Any | None = None,
+    *,
+    patient: PatientProfile | None = None,
+    trials: list[TrialRecord] | None = None,
+    gateway: LLMGateway | None = None,
+    playbook: PolicyPlaybook | None = None,
+    memory_store: PatientMemoryStore | None = None,
+) -> Any:
+    """Native 2-node LangGraph HITL workflow: interrupt() -> Command(goto='rescore'|END)."""
+    can_rescore = patient is not None and trials is not None and gateway is not None
 
-    def review_node(state: ReviewState) -> dict[str, Any]:
+    def review_node(state: ReviewState) -> Command[Literal["rescore", "__end__"]]:
         if not state.get("missing_items"):
-            return {"status": "approved", "clinician_response": None}
+            return Command(
+                update={"status": "approved", "clinician_response": None}, goto="__end__"
+            )
         response = interrupt(
             {
                 "patient_id": state["patient_id"],
@@ -149,12 +163,43 @@ def build_hitl_review_graph(checkpointer: Any | None = None) -> Any:
                 "prompt": "Provide missing clinical details or approve proceeding with uncertainty.",
             }
         )
-        return {"clinician_response": response, "status": "reviewed"}
+        approved = isinstance(response, dict) and bool(response.get("approved"))
+        note = str(response.get("note", "")).strip() if isinstance(response, dict) else ""
+        target: Literal["rescore", "__end__"] = (
+            "rescore" if (can_rescore and approved and note) else "__end__"
+        )
+        return Command(update={"clinician_response": response, "status": "reviewed"}, goto=target)
+
+    async def rescore_node(state: ReviewState) -> dict[str, Any]:
+        if patient is None or trials is None or gateway is None:
+            return {"status": "reviewed"}
+        resp = state.get("clinician_response") or {}
+        note = str(resp.get("note", "")).strip()
+        prior_trace = state.get("audit_trace")
+        if prior_trace is None:
+            return {"status": "reviewed"}
+        reader_md, updated_trace, ranked = await rescore_with_clinician_update(
+            patient,
+            trials,
+            state.get("fits", []),
+            prior_trace,
+            note,
+            gateway,
+            playbook=playbook,
+            memory_store=memory_store,
+        )
+        return {
+            "status": "rescored",
+            "reader_md": reader_md,
+            "audit_trace": updated_trace,
+            "fits": ranked,
+        }
 
     builder = StateGraph(ReviewState)
     builder.add_node("clinician_review", review_node)
+    builder.add_node("rescore", rescore_node)
     builder.add_edge(START, "clinician_review")
-    builder.add_edge("clinician_review", END)
+    builder.add_edge("rescore", END)
     return builder.compile(checkpointer=checkpointer or InMemorySaver())
 
 
