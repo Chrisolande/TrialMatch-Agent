@@ -1,0 +1,159 @@
+[
+  {
+    "case_id": "onc-kras-001",
+    "specialty": "oncology",
+    "patient": {
+      "patient_id": "onc-kras-001",
+      "age": 58,
+      "sex": "male",
+      "primary_condition": "stage IIIB non-small cell lung cancer",
+      "biomarkers": ["KRAS G12C mutant", "PD-L1 TPS 8%"],
+      "medications": [{"name": "metformin", "dose": "1000 mg"}],
+      "clinical_note": "Treatment naive NSCLC adenocarcinoma, ECOG 1."
+    },
+    "trials": [
+      {
+        "nct_id": "NCT10000001",
+        "title": "KRAS G12C Inhibitor Combination in Unresectable NSCLC",
+        "status": "RECRUITING",
+        "phase": "PHASE3",
+        "min_age_years": 18,
+        "max_age_years": 80,
+        "sex": "ALL",
+        "conditions": ["non-small cell lung cancer"],
+        "interventions": ["sotorasib"],
+        "eligibility_text": "Inclusion: KRAS G12C mutant stage IIIB NSCLC."
+      },
+      {
+        "nct_id": "NCT10000002",
+        "title": "EGFR-Mutant NSCLC Study",
+        "status": "RECRUITING",
+        "phase": "PHASE2",
+        "min_age_years": 18,
+        "sex": "ALL",
+        "conditions": ["non-small cell lung cancer"],
+        "interventions": ["osimertinib"],
+        "eligibility_text": "Inclusion: EGFR exon 19 deletion."
+      }
+    ],
+    "labels": {"NCT10000001": 2, "NCT10000002": 0},
+    "expected_categories": {"NCT10000001": "Highly Recommended", "NCT10000002": "Low Fit"}
+  },
+  {
+    "case_id": "card-hf-002",
+    "specialty": "cardiology",
+    "patient": {
+      "patient_id": "card-hf-002",
+      "age": 66,
+      "sex": "female",
+      "primary_condition": "heart failure with reduced ejection fraction",
+      "biomarkers": ["LVEF 30%"],
+      "medications": [{"name": "warfarin", "dose": "5 mg"}],
+      "clinical_note": "NYHA class III chronic heart failure."
+    },
+    "trials": [
+      {
+        "nct_id": "NCT20000001",
+        "title": "Novel SGLT2 Strategy in HFrEF",
+        "status": "RECRUITING",
+        "phase": "PHASE3",
+        "min_age_years": 18,
+        "sex": "ALL",
+        "conditions": ["heart failure"],
+        "interventions": ["dapagliflozin"],
+        "eligibility_text": "Inclusion: LVEF 30% or lower heart failure."
+      },
+      {
+        "nct_id": "NCT20000002",
+        "title": "Aspirin High-Dose Antiplatelet Trial",
+        "status": "RECRUITING",
+        "phase": "PHASE2",
+        "min_age_years": 18,
+        "sex": "ALL",
+        "conditions": ["heart failure"],
+        "interventions": ["aspirin"],
+        "eligibility_text": "Inclusion: chronic heart failure."
+      }
+    ],
+    "labels": {"NCT20000001": 2, "NCT20000002": 1},
+    "expected_categories": {"NCT20000001": "Highly Recommended", "NCT20000002": "Low Fit"}
+  },
+  {
+    "case_id": "neuro-gbm-003",
+    "specialty": "neurology",
+    "patient": {
+      "patient_id": "neuro-gbm-003",
+      "age": 52,
+      "sex": "female",
+      "primary_condition": "glioblastoma",
+      "biomarkers": ["MGMT methylated"],
+      "clinical_note": "Newly diagnosed MGMT methylated glioblastoma."
+    },
+    "trials": [
+      {
+        "nct_id": "NCT30000001",
+        "title": "Targeted Vaccine for MGMT Methylated Glioblastoma",
+        "status": "RECRUITING",
+        "phase": "PHASE2",
+        "min_age_years": 18,
+        "sex": "ALL",
+        "conditions": ["glioblastoma"],
+        "interventions": ["peptide vaccine"],
+        "eligibility_text": "Inclusion: MGMT methylated glioblastoma."
+      },
+      {
+        "nct_id": "NCT30000002",
+        "title": "Pediatric Medulloblastoma Study",
+        "status": "RECRUITING",
+        "phase": "PHASE1",
+        "min_age_years": 5,
+        "max_age_years": 17,
+        "sex": "ALL",
+        "conditions": ["medulloblastoma"],
+        "interventions": ["radiotherapy"],
+        "eligibility_text": "Inclusion: age 5-17."
+      }
+    ],
+    "labels": {"NCT30000001": 2, "NCT30000002": 0},
+    "expected_categories": {"NCT30000001": "Highly Recommended", "NCT30000002": "Low Fit"}
+  },
+  {
+    "case_id": "auto-ra-004",
+    "specialty": "autoimmune",
+    "patient": {
+      "patient_id": "auto-ra-004",
+      "age": 44,
+      "sex": "male",
+      "primary_condition": "rheumatoid arthritis",
+      "biomarkers": ["anti-CCP positive"],
+      "medications": [{"name": "methotrexate", "dose": "15 mg"}],
+      "clinical_note": "Moderate-to-severe anti-CCP positive rheumatoid arthritis."
+    },
+    "trials": [
+      {
+        "nct_id": "NCT40000001",
+        "title": "Selective JAK Inhibitor in Rheumatoid Arthritis",
+        "status": "RECRUITING",
+        "phase": "PHASE3",
+        "min_age_years": 18,
+        "sex": "ALL",
+        "conditions": ["rheumatoid arthritis"],
+        "interventions": ["upadacitinib"],
+        "eligibility_text": "Inclusion: anti-CCP positive rheumatoid arthritis."
+      },
+      {
+        "nct_id": "NCT40000002",
+        "title": "Trimethoprim Adjunctive Protocol",
+        "status": "RECRUITING",
+        "phase": "PHASE2",
+        "min_age_years": 18,
+        "sex": "ALL",
+        "conditions": ["rheumatoid arthritis"],
+        "interventions": ["trimethoprim"],
+        "eligibility_text": "Inclusion: rheumatoid arthritis."
+      }
+    ],
+    "labels": {"NCT40000001": 2, "NCT40000002": 1},
+    "expected_categories": {"NCT40000001": "Highly Recommended", "NCT40000002": "Low Fit"}
+  }
+]
