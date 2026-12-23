@@ -95,7 +95,8 @@ class LLMGateway:
                 from trialmatch.kaggle_runner import KaggleRunner, make_kaggle_ollama_caller
 
                 self._kaggle_caller = make_kaggle_ollama_caller(
-                    KaggleRunner(settings=self._settings)
+                    KaggleRunner(settings=self._settings),
+                    think=self._settings.ollama_think,
                 )
             return await self._kaggle_caller(messages, model_name)
 
@@ -106,6 +107,7 @@ class LLMGateway:
                 "messages": messages,
                 "stream": False,
                 "format": "json",
+                "think": self._settings.ollama_think,
                 "options": {"temperature": 0.0, "num_ctx": 16384},
             }
             async with httpx.AsyncClient(timeout=self._settings.llm_timeout_seconds) as client:

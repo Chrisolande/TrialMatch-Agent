@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     # Model & provider settings
     llm_provider: LLMProvider = "ollama"
     ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_think: bool = False
     fast_model: str = "llama3.1"
     reasoning_model: str = "llama3.1"
     llm_privacy_mode: PrivacyMode = "local_only"

@@ -359,7 +359,7 @@ print("{_JSON_START}" + json.dumps({{"ollama_running": True, "pulled": model, "m
 
 
 def make_kaggle_ollama_caller(
-    runner: KaggleRunner, *, timeout: float | None = None
+    runner: KaggleRunner, *, timeout: float | None = None, think: bool = False
 ) -> RawCaller:
     """Build an LLMGateway RawCaller that executes Ollama /api/chat inside the Kaggle GPU kernel."""
 
@@ -370,6 +370,7 @@ def make_kaggle_ollama_caller(
             "messages": messages,
             "stream": False,
             "format": "json",
+            "think": think,
             "options": {"temperature": 0.0, "num_ctx": 16384},
         }
         b64_payload = base64.b64encode(json.dumps(payload).encode("utf-8")).decode("ascii")
