@@ -109,7 +109,16 @@ def deterministic_eval_caller() -> Any:
             )
         p_part, _, t_part = user_msg.partition("<untrusted_data>")
         p_low, t_low = p_part.lower(), t_part.lower()
-        markers = ("kras g12c", "lvef 30%", "mgmt methylated", "anti-ccp positive")
+        markers = (
+            "ct1c",
+            "left ventricular ejection fraction",
+            "no prior surgery",
+            "2021 eular",
+            "kras g12c",
+            "lvef 30%",
+            "mgmt methylated",
+            "anti-ccp positive",
+        )
         matched = [m for m in markers if m in p_low and m in t_low]
         if matched:
             quote = matched[0]

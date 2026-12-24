@@ -1,159 +1,283 @@
 [
   {
-    "case_id": "onc-kras-001",
-    "specialty": "oncology",
+    "domain": "Oncology",
     "patient": {
-      "patient_id": "onc-kras-001",
+      "patient_id": "SYNTH-ONC-1",
       "age": 58,
       "sex": "male",
-      "primary_condition": "stage IIIB non-small cell lung cancer",
-      "biomarkers": ["KRAS G12C mutant", "PD-L1 TPS 8%"],
-      "medications": [{"name": "metformin", "dose": "1000 mg"}],
-      "clinical_note": "Treatment naive NSCLC adenocarcinoma, ECOG 1."
+      "primary_condition": "Non-Small Cell Lung Cancer",
+      "biomarkers": [
+        "Stage 1 NSCLC",
+        "KRAS G12C"
+      ],
+      "medications": [
+        {
+          "name": "lisinopril",
+          "dose": "10 mg"
+        }
+      ],
+      "clinical_note": "Newly diagnosed NSCLC tumor 2.1 cm (cT1c), surgical resection candidate, ECOG 1."
     },
     "trials": [
       {
-        "nct_id": "NCT10000001",
-        "title": "KRAS G12C Inhibitor Combination in Unresectable NSCLC",
+        "nct_id": "NCT07122258",
+        "title": "Early Feasibility Study (EFS) of the 'CAROL' for Treatment of Lung Cancer Stage 1",
         "status": "RECRUITING",
-        "phase": "PHASE3",
+        "phase": "NA",
+        "conditions": [
+          "NSCLC (Non-small Cell Lung Cancer)"
+        ],
+        "interventions": [
+          "CAROL NSCLC treatment Device"
+        ],
         "min_age_years": 18,
-        "max_age_years": 80,
+        "max_age_years": null,
         "sex": "ALL",
-        "conditions": ["non-small cell lung cancer"],
-        "interventions": ["sotorasib"],
-        "eligibility_text": "Inclusion: KRAS G12C mutant stage IIIB NSCLC."
+        "eligibility_text": "Inclusion Criteria:\n\nThose who meet all the following criteria are eligible to participate in the clinical trial.\n\n1. Adults 18 years of age or older at the time of screening\n2. NSCLC tumour(s) \\> 1cm to \u2264 3cm (cT1b and cT1c)\n3. Suitable candidate for resection per standard of practice (Lobectomy)\n4. NSCLC is confirmed pathologically for the tissue that will be ablated\n5. Location of tumour:\n\n   * \u2460 in outer one thirds of lung (between outermost 1/3 measured by tumour centre),\n   * \u2461 if the centre of the tumour is located within the outermost 1/3, inclusion will proceed,\n   * \u2462 anticipation that resection (lobectomy) would remove all gross tumour and ablation with grossly negative margins,\n   * \u2463 one or more radiofrequency ablation (RFA) applications would target entire margin according to the RFA plan\n6. Participant must be able to read, speak, and understand English sufficiently to comprehend study procedures and provide informed consent.\n7. Signed free and informed consent as prescribed by hospital policies.\n\nExclusion Criteria:\n\nThose who meet any of the following criteria are excluded from this clinical trial.\n\n1. Centralised tumour (inner most one third) not amenable to resection (abutting main stem bronchus, main pulmonary artery branches, oesophagus or trachea)\n2. Other primary lung tumours\n3. Tumour located such that ablation zone would include mediastinal contact (e.g., adjacent to the heart) will be ineligible for CAROL treatment\n4. Patients with pleural effusion\n5. If the centre of the tumour is not located within the outermost 1/3, exclusion will proceed\n6. PFT: post-bronchodilator forced expired volume in on second (FEV1) or forced vital capacity (FVC) \u226460% predicted, diffusing capacity of the lung for carbon monoxide (DLCO) \u2264 50% predicted\n7. Patients with evidence of severe chronic pulmonary disease including asthma, Chronic Obstructive Pulmonary Disease (COPD), or Interstitial Lung Disease (ILD).\n8. Requirement of supplemental oxygen at rest or exercise\n9. Hospitalization for cardiac disease within the preceding 3 months\n10. Liver enzymes (Alanine Aminotransferase \\[ALT\\], Alkaline Phosphatase \\[ALP\\], Aspartate Aminotransferase \\[AST\\]) or total bilirubin \\>1.5 upper limit of normal (ULN)\n11. Serum creatinine \\> 2 mg/dl\n12. Recent infection (within 30 days)\n13. Receiving immunosuppressive medication or prednisone \\> 20 mg/day (or equivalent)\n14. Pre-existing implants - either within the airways or any other location - that impede navigation to or visualisation of the target lesion, in the opinion of the investigator\n15. Pregnant or breastfeeding women and those of childbearing potential who are not practicing a reliable form of contraception.\n16. Patients with a disorder of coagulation, a history of severe haemoptysis, or who are receiving anticoagulant therapy that cannot be safely discontinued perioperatively. Antiplatelet medication is permitted if it can be withheld for at least 7 days prior to the procedures and 10 days post-procedures, where this refers to both the ablation and surgical procedures. A clinical requirement for heparin infusion is an exclusion criterion.\n17. Any condition or anatomical factor that, in the opinion of the investigator or reviewer, may interfere with the safety of the patient, the conduct of the procedure, or evaluation of the study objectives (e.g. severe bronchial narrowing, wall compromise)\n18. Any tumour characteristic that in the opinion of the investigator or reviewers may interfere with the safety of the patient or evaluation of the study objectives\n19. Contraindication to complete neuromuscular blockade during the ablation procedure\n20. Implantable cardiac devices such as pacemakers or defibrillators, especially with unipolar electrode configurations\n21. Known hypersensitivity or allergy to gallium, indium, or other components of the conformable electrode\n22. Medically inoperable conditions\n23. Participant who is currently participating in, or planning to participate in (during the course of the trial), another non-observational clinical research study\n24. Participants who have participated in a non-observational clinical research study within either the past 30 days or who are still within the intervention's wash-out period (whichever is longer)\n25. Participant who, in the opinion of the investigator, is not suitable for participation in the study",
+        "locations": [
+          "Melbourne, Australia"
+        ]
       },
       {
-        "nct_id": "NCT10000002",
-        "title": "EGFR-Mutant NSCLC Study",
+        "nct_id": "NCT07332858",
+        "title": "Intrapleural Injection of Toluenesulfonamide for Malignant Pleural Effusion Secondary to Non-Small Cell Lung Cancer: A Prospective Clinical Study",
         "status": "RECRUITING",
-        "phase": "PHASE2",
+        "phase": "PHASE1, PHASE2",
+        "conditions": [
+          "Malignant Pleural Effusions (Mpe)",
+          "Non Small Cell Lung Cancer"
+        ],
+        "interventions": [
+          "Intrapleural administration of TolueneSulfonamide",
+          "Intrapleural administration of placebo",
+          "Dose Confirmation of PTS in MPE"
+        ],
         "min_age_years": 18,
+        "max_age_years": 75,
         "sex": "ALL",
-        "conditions": ["non-small cell lung cancer"],
-        "interventions": ["osimertinib"],
-        "eligibility_text": "Inclusion: EGFR exon 19 deletion."
+        "eligibility_text": "Participates included in this trial must meet all the following criteria:\n\n1. Age between 18 and 75 years (inclusive) at the time of signing the informed consent form.\n2. Histologically or cytologically confirmed malignant pleural effusion, with the primary tumor diagnosed as non-small cell lung cancer (NSCLC).\n3. Participants enrolled in P2 must have received first-line systemic anticancer therapy and experienced disease progression following at least pleural drainage alone (including pleural effusion recurrence, progression, or inadequate control). The most recent systemic anticancer regimen must have been administered for at least one treatment cycle, or at least 21 days for targeted therapy.\n4. Eastern Cooperative Oncology Group (ECOG) performance status of 0-2, with an expected survival of at least 3 months.\n5. Moderate-to-large pleural effusion, defined as: the highest fluid level on supine CT at or above the 4th posterior intercostal space, or ultrasound (sitting) fluid depth \u2265 4 cm, or actual drainage volume \u2265 500 mL. Presence of dyspnea symptoms.\n6. No prior local thoracic treatment within 4 weeks before enrollment, including intrapleural drug administration or thoracic radiotherapy (diagnostic thoracentesis is permitted).\n7. Except for the subject's current stable systemic anti-tumor therapy, any other ongoing tumor-related treatments must be suspended or discontinued after evaluation by the investigator to ensure they do not interfere with the assessment of PTS treatment.\n8. Fully understands the study objectives and procedures, agrees to participate in the study, and provides written informed consent.\n\nParticipates meet any of the following criteria would be excluded:\n\n1. History of allergy or hypersensitivity to PTS or any of its excipients.\n2. Presence of bilateral pleural effusion, concurrent ascites, or concurrent pericardial effusion at the time of enrollment in the P2 study.\n3. Presence of uncontrolled intrapleural infection or severe loculated pleural effusion that is difficult to manage.\n4. Participation in another interventional clinical study within 3 months prior to enrollment (diagnostic studies are excluded).\n5. Severe organ dysfunction, including but not limited to coagulation disorders, congestive heart failure, malignant arrhythmias, coronary artery disease requiring long-term medication, valvular heart disease, myocardial infarction, or refractory hypertension; severe cardiac, hepatic, or renal insufficiency, or active bleeding or thrombotic risk.\n6. Presence of uncontrolled infectious wounds.\n7. Pregnant or breastfeeding women.\n8. Any other condition that, in the investigator's judgment, makes the subject unsuitable for participation in this study.",
+        "locations": [
+          "Beijing, China"
+        ]
       }
     ],
-    "labels": {"NCT10000001": 2, "NCT10000002": 0},
-    "expected_categories": {"NCT10000001": "Highly Recommended", "NCT10000002": "Low Fit"}
+    "labels": {
+      "NCT07122258": 2,
+      "NCT07332858": 1
+    },
+    "expected_categories": {
+      "NCT07122258": "Highly Recommended",
+      "NCT07332858": "Low Fit"
+    }
   },
   {
-    "case_id": "card-hf-002",
-    "specialty": "cardiology",
+    "domain": "Cardiology",
     "patient": {
-      "patient_id": "card-hf-002",
+      "patient_id": "SYNTH-CARD-1",
       "age": 66,
       "sex": "female",
-      "primary_condition": "heart failure with reduced ejection fraction",
-      "biomarkers": ["LVEF 30%"],
-      "medications": [{"name": "warfarin", "dose": "5 mg"}],
-      "clinical_note": "NYHA class III chronic heart failure."
+      "primary_condition": "Heart Failure",
+      "biomarkers": [
+        "LVEF 56%",
+        "NYHA class II"
+      ],
+      "medications": [
+        {
+          "name": "furosemide",
+          "dose": "40 mg"
+        }
+      ],
+      "clinical_note": "HFpEF with NYHA class II heart failure, left ventricular ejection fraction > 50%, elevated LV filling pressures on echo."
     },
     "trials": [
       {
-        "nct_id": "NCT20000001",
-        "title": "Novel SGLT2 Strategy in HFrEF",
+        "nct_id": "NCT06844032",
+        "title": "Predictors of Poor Prognosis in HFpEF",
         "status": "RECRUITING",
-        "phase": "PHASE3",
-        "min_age_years": 18,
+        "phase": "",
+        "conditions": [
+          "HFpEF"
+        ],
+        "interventions": [],
+        "min_age_years": 40,
+        "max_age_years": null,
         "sex": "ALL",
-        "conditions": ["heart failure"],
-        "interventions": ["dapagliflozin"],
-        "eligibility_text": "Inclusion: LVEF 30% or lower heart failure."
+        "eligibility_text": "Inclusion Criteria:\n\n1. Signed and data informed consent;\n2. New York Heart Association (NYHA) class II-III heart failure;\n3. Left ventricular ejection fraction \\> 50%;\n4. Elevated LV filling pressures assessed by echocardiography at rest or at peak exercise.\n\nExclusion Criteria:\n\n1. Evidence of myocardial ischemia during stress echocardiography;\n2. Significant lesions of the main coronary arteries;\n3. Genetic forms of HFpEF (HCM, amyloidosis, Fabry disease, glycogen storage diseases etc.);\n4. Peripartum cardiomyopathy, chemotherapy-induced cardiomyopathy, viral myocarditis, isolated right-sided HF without left-sided structural disease, constrictive pericarditis, significant pericardial effusion;\n5. Significant lung disease (severe lung disease requiring home oxygen or chronic oral steroid therapy);\n6. Primary pulmonary artery hypertension;\n7. Significant left-sided structural valve disease;\n8. Anemia (Hb \\< 100 g/L);\n9. Impaired renal function, defined as estimated glomerular filtration rate (eGFR) \\<30 mL/min/1.73 m2 (CKD-EPI);\n10. Non-cardiac conditions that complicate/exclude participation in the study;\n11. Exacerbation of heart failure less than 3 months prior to study entry.",
+        "locations": [
+          "Moscow, Russia"
+        ]
       },
       {
-        "nct_id": "NCT20000002",
-        "title": "Aspirin High-Dose Antiplatelet Trial",
+        "nct_id": "NCT06591533",
+        "title": "The Effect of Music Therapy on Vital Signs and Heart Rate Variability of Pediatric Patients During the Extubation Process.",
         "status": "RECRUITING",
-        "phase": "PHASE2",
-        "min_age_years": 18,
-        "sex": "ALL",
-        "conditions": ["heart failure"],
-        "interventions": ["aspirin"],
-        "eligibility_text": "Inclusion: chronic heart failure."
-      }
-    ],
-    "labels": {"NCT20000001": 2, "NCT20000002": 1},
-    "expected_categories": {"NCT20000001": "Highly Recommended", "NCT20000002": "Low Fit"}
-  },
-  {
-    "case_id": "neuro-gbm-003",
-    "specialty": "neurology",
-    "patient": {
-      "patient_id": "neuro-gbm-003",
-      "age": 52,
-      "sex": "female",
-      "primary_condition": "glioblastoma",
-      "biomarkers": ["MGMT methylated"],
-      "clinical_note": "Newly diagnosed MGMT methylated glioblastoma."
-    },
-    "trials": [
-      {
-        "nct_id": "NCT30000001",
-        "title": "Targeted Vaccine for MGMT Methylated Glioblastoma",
-        "status": "RECRUITING",
-        "phase": "PHASE2",
-        "min_age_years": 18,
-        "sex": "ALL",
-        "conditions": ["glioblastoma"],
-        "interventions": ["peptide vaccine"],
-        "eligibility_text": "Inclusion: MGMT methylated glioblastoma."
-      },
-      {
-        "nct_id": "NCT30000002",
-        "title": "Pediatric Medulloblastoma Study",
-        "status": "RECRUITING",
-        "phase": "PHASE1",
-        "min_age_years": 5,
+        "phase": "NA",
+        "conditions": [
+          "Respiratory Failure",
+          "Intensive Care Pediatric"
+        ],
+        "interventions": [
+          "Music therapy + standard care",
+          "Standard Care (in control arm)"
+        ],
+        "min_age_years": 1,
         "max_age_years": 17,
         "sex": "ALL",
-        "conditions": ["medulloblastoma"],
-        "interventions": ["radiotherapy"],
-        "eligibility_text": "Inclusion: age 5-17."
+        "eligibility_text": "Inclusion Criteria:\n\n* Pediatric patients hospitalized who are undergoing an extubation process.\n\nExclusion Criteria:\n\n* Pediatric patients with accidental extubation will be excluded.",
+        "locations": [
+          "Bogot\u00e1, Colombia",
+          "Bogot\u00e1, Colombia"
+        ]
       }
     ],
-    "labels": {"NCT30000001": 2, "NCT30000002": 0},
-    "expected_categories": {"NCT30000001": "Highly Recommended", "NCT30000002": "Low Fit"}
+    "labels": {
+      "NCT06844032": 2,
+      "NCT06591533": 1
+    },
+    "expected_categories": {
+      "NCT06844032": "Highly Recommended",
+      "NCT06591533": "Low Fit"
+    }
   },
   {
-    "case_id": "auto-ra-004",
-    "specialty": "autoimmune",
+    "domain": "Neurology",
     "patient": {
-      "patient_id": "auto-ra-004",
-      "age": 44,
-      "sex": "male",
-      "primary_condition": "rheumatoid arthritis",
-      "biomarkers": ["anti-CCP positive"],
-      "medications": [{"name": "methotrexate", "dose": "15 mg"}],
-      "clinical_note": "Moderate-to-severe anti-CCP positive rheumatoid arthritis."
+      "patient_id": "SYNTH-NEURO-1",
+      "age": 54,
+      "sex": "female",
+      "primary_condition": "Glioblastoma",
+      "biomarkers": [
+        "WHO grade IV",
+        "KPS 80"
+      ],
+      "medications": [
+        {
+          "name": "levetiracetam",
+          "dose": "500 mg BID"
+        }
+      ],
+      "clinical_note": "Newly diagnosed glioblastoma with no prior surgery, radiation, or chemotherapy. KPS 80, normal bilirubin and organ function."
     },
     "trials": [
       {
-        "nct_id": "NCT40000001",
-        "title": "Selective JAK Inhibitor in Rheumatoid Arthritis",
+        "nct_id": "NCT07387666",
+        "title": "Imaging Acetadote Metabolism in Glioblastoma",
         "status": "RECRUITING",
-        "phase": "PHASE3",
+        "phase": "EARLY_PHASE1",
+        "conditions": [
+          "Glioblastoma",
+          "GBM"
+        ],
+        "interventions": [
+          "Acetadote"
+        ],
         "min_age_years": 18,
+        "max_age_years": null,
         "sex": "ALL",
-        "conditions": ["rheumatoid arthritis"],
-        "interventions": ["upadacitinib"],
-        "eligibility_text": "Inclusion: anti-CCP positive rheumatoid arthritis."
+        "eligibility_text": "Inclusion Criteria:\n\n* 1\\. Glioblastoma\n* 2\\. Newly diagnosed with no prior surgery, radiation, chemotherapy, or other tumor-treating agent\n* 3\\. Age \u226518 years\n* 4\\. KPS \\> 70\n* 5\\. Adequate organ and marrow function as defined below:\n* \\- Bilirubin \u22641.5 times upper limit of normal\n* \\- AST and ALT \u2264 3 times ULN\n* \\- Creatinine \u2264 1.5 x ULN and/or GFR \u2264 60 mL/min\n* -ANC \u2265 1000 cells/ul\n* \\- Platelet \u2265 100,000/ul\n* \\- Hemoglobin \u2265 9 g/dl\n* 6\\. All men, as well as women of child-bearing potential must agree to use adequate contraception (hormonal or barrier method of birth control; abstinence) prior to study entry, for the duration of study participation, and for 7 days following completion of therapy. Should a woman become pregnant or suspect she is pregnant while participating in this study, she should inform her treating physician immediately.\n* 6a. A female of child-bearing potential is any woman (regardless of sexual orientation, marital status, having undergone a tubal ligation, or remaining celibate by choice) who meets the following criteria:\n* \\- Has not undergone a hysterectomy or bilateral oophorectomy; or\n* \\- Has not been naturally postmenopausal for at least 12 consecutive months (i.e., has had menses at any time in the preceding 12 consecutive months).\n* 7\\. Ability to understand and the willingness to sign a written informed consent.\n\nExclusion Criteria:\n\n* 1.Chemotherapy, radiotherapy, or other cancer therapy within 4 weeks prior to starting study treatment.\n* 2\\. Subjects must have recovered from prior treatment-related toxicities to grade 2 or baseline (excluding alopecia and clinically stable toxicities requiring ongoing medical management, such as hypothyroidism from prior immune checkpoint inhibitor treatment).\n* 3\\. Subjects may not be receiving any other investigational agents for the treatment of the cancer under study.\n* 4\\. Brain metastases\n* 5\\. History of allergic or hypersensitivity reactions attributed to compounds of similar chemical or biologic composition to Acetadote.\n* 6\\. Uncontrolled intercurrent illness including, but not limited to, ongoing or active infection, symptomatic congestive heart failure, unstable angina pectoris, cardiac arrhythmia, or psychiatric illness/social situations that, in the opinion of the investigator, would limit compliance with study requirements.\n* 7\\. Subjects must not be pregnant or nursing due to the potential for congenital abnormalities and the potential of this regimen to harm nursing infants.",
+        "locations": [
+          "Dallas, United States"
+        ]
       },
       {
-        "nct_id": "NCT40000002",
-        "title": "Trimethoprim Adjunctive Protocol",
+        "nct_id": "NCT04115761",
+        "title": "Evaluate the Efficacy and Safety of ADCV01 as an Add-On Treatment for Primary Glioblastoma Multiforme (GBM) Patients",
         "status": "RECRUITING",
         "phase": "PHASE2",
-        "min_age_years": 18,
+        "conditions": [
+          "GBM"
+        ],
+        "interventions": [
+          "autologous dendritic cells"
+        ],
+        "min_age_years": 20,
+        "max_age_years": 75,
         "sex": "ALL",
-        "conditions": ["rheumatoid arthritis"],
-        "interventions": ["trimethoprim"],
-        "eligibility_text": "Inclusion: rheumatoid arthritis."
+        "eligibility_text": "Inclusion Criteria:\n\nStage I (Pre-screening)\n\n1. Patients are \u2265 20 and \u2264 75 years of age at brain tumor resection surgery.\n2. Patients with newly diagnosed single, primary, WHO grade IV, glioblastoma (except for locating on brainstem or cerebellum) scheduled to undergo craniotomy tumor excision, and are willing to preserve the resected tumor cells enabling the production of ADCV01.\n3. Patients undergo tumor resection by aid of neuro-navigation without receiving any intracranial implantation therapies (e.g., BCNU wafer).\n4. Only one GBM tumor number.\n5. Patients must be able to understand and sign the informed consent documents and aware of the investigational nature of the study.\n6. Patients have the expected life expectancy of \\> 12 weeks at the pre-screening visit as judged by the investigator.\n7. Patients with stable vital sign and KPS \u2265 70 at the pre-screening visit.\n8. Patients with adequate renal function at the pre-screening visit:\n\n   serum creatinine \\< 1.8 mg/dL; creatinine clearance \\> 30 mL/min\n9. Patients with adequate liver function at the pre-screening visit:\n\n   AST, ALT, and ALP \u2264 3\u00d7 upper limit of normal (ULN); and total bilirubin \\< 3 mg/dL\n10. Patients with prothrombin time and activated partial thromboplastin time \u2264 1.5\u00d7 ULN at the pre-screening visit\n11. Patients with adequate hematopoietic function at the prescreening and before administration of study medication\n\n    1. Absolute neutrophil count (ANC) \u2265 1,000 cells/\u03bcL\n    2. Platelets \u2265 100,000 counts/\u03bcL\n    3. Total white blood cell (WBC) \u2265 2,000 cells/\u03bcL\n    4. Hemoglobin \u2265 8 g/dL\n12. All male and female patients with child-bearing potential (between puberty and 2 years after menopause) must be practicing sexual abstinence and be willing to continue to use a medically acceptable form of birth control for at least 1 month prior to screening (that period will extend to 3 months for oral contraceptive use). The patients should use appropriate contraceptive method(s) as shown below, until at least 6 months after the last dose of ADCV01 administration.\n\n    1. Total abstinence (when this is in line with the preferred and usual lifestyle of the subject. Periodic abstinence (e.g., calendar, ovulation, thermal symptom post-ovulation methods) and withdrawal are not acceptable methods of ontraception).\n    2. Female sterilization (have had surgical bilateral oophorectomy with or without hysterectomy) or tubal ligation at least 6 weeks before administration of study treatment. In case of oophorectomy alone, only when the reproductive status of the woman has been confirmed by follow up hormone level assessment.\n    3. Male sterilization (at least 6 months prior to screening). For female subjects in the study, the vasectomized male partner should be the sole partner for that subject\n    4. Combination of any two of the following listed methods:\n\n    (d.1+d.2 or d.1+d.3, or d.2+d.3): d.1 Use of oral, injected, or implanted hormonal methods of contraception or other forms of hormonal contraception that have comparable efficacy (failure rate \\<1%), for example hormone vaginal ring or transdermal hormone contraception. d.2 Placement of an intrauterine device (IUD) or intrauterine system (IUS). d.3 Barrier methods of contraception: Condom or Occlusive cap (diaphragm or cervical/vault caps) with spermicidal foam/gel/film/cream/vaginal suppository.\n13. Patients agree to be in compliance with treatment plan as planned in the clinical protocol.\n\n    Stage II (Screening/Randomization) In addition to fulfill the criteria in Stage I, following criteria should be met to be eligible for remaining in the study.\n14. Patients' resected brain tumors are pathologically confirmed cases of the IDH-1 wild-type glioblastoma, and patients are willing to do monocyte-collecting apheresis at the screening/randomization visit.\n15. At the screening/randomization visit, patients' resected brain tumors are confirmed of low PD-1+/ CD8+ ratio (ratio \\<0.21).\n16. Residual tumor with less than 25% contrast-enhancing mass on post-surgical brain MRI (within 2 days post-operation) as assessed by the neurosurgeon and/or radiologist.\n\nExclusion Criteria:\n\nStage I (Pre-screening)\n\n1. Number of GBM is more than one\n2. Patient who has participated in other investigational studies within 4 weeks prior to pre-screening\n3. Patient with known or suspected hypersensitivity to ADCV01 or its excipients\n4. Patient who has a history of hypersensitivity reaction (e.g., urticarial, allergic reaction including anaphylaxis, toxic epidermal necrosis, and Stevens-Johnson syndrome) to dacarbazine (DTIC) or any components of medications of temozolomide and bevacizumab\n5. Patient has acute infectious disease or acute cardiovascular disease; clinically manifest myocardial insufficiency or history of myocardial infarction during the past 6 months prior to prescreening; or has active uncontrolled arterial hypertension as supported by medical history.\n6. Patient has clinically significant immuno-compromised condition (other than that related to the use of corticosteroids), is human immunodeficiency virus positive (anti-HIV and nucleic acid test) or medical condition requiring systemic immunesuppressive treatments.\n7. Patient with active rheumatic disease or other collagen vascular disease, or is with active autoimmune disorder or known history of an autoimmune neurologic condition (e.g., Guillain-Barre syndrome). Patients with vitiligo, type 1 diabetes mellitus, hypothyroidism due to autoimmune condition, only requiring hormone replacement therapy are permitted to enroll.\n8. Patients with psoriasis requiring systemic therapy, or conditions expected to recur in the presence of an external trigger\n9. Patient with syphilis, acute HBV, HCV (except hepatitis carriers), HTLV-I/II, CMV, or an increased risk (or has been diagnosed) for human transmissible spongiform encephalopathy (TSE); including Creutzfeldt-Jakob disease (CJD)\n10. Patient with history of coagulation disorder associated with bleeding or recurrent thrombotic events\n11. Patient with medical, social, or psychological factors interfering with compliance of the study\n12. Female patient who is lactating, pregnant, or planned to be pregnant\n13. Inability to undergo MRI for any reason\n14. History of malignancy other than glioma that is not stable in the past 5 years prior to pre-screening (informed consent form signing date)\n15. Patient not suitable to participate the trial as judged by the investigator. Stage II (Screening/Randomization)\n\n    The patient will be no longer eligible to participate the study if he/she met any of the following criteria:\n16. GBM patients with high PD-1+/CD8+ ratio \u2265 0.21\n17. GBM patients with mutant IDH-1\n18. Residual tumor volume more than 25% of pre-operative tumor size.",
+        "locations": [
+          "Taichung, Taiwan",
+          "Taoyuan, Taiwan",
+          "Taichung, Taiwan"
+        ]
       }
     ],
-    "labels": {"NCT40000001": 2, "NCT40000002": 1},
-    "expected_categories": {"NCT40000001": "Highly Recommended", "NCT40000002": "Low Fit"}
+    "labels": {
+      "NCT07387666": 2,
+      "NCT04115761": 1
+    },
+    "expected_categories": {
+      "NCT07387666": "Highly Recommended",
+      "NCT04115761": "Low Fit"
+    }
+  },
+  {
+    "domain": "Autoimmune",
+    "patient": {
+      "patient_id": "SYNTH-AUTO-1",
+      "age": 48,
+      "sex": "female",
+      "primary_condition": "Rheumatoid Arthritis",
+      "biomarkers": [
+        "anti-CCP positive",
+        "2021 EULAR RA"
+      ],
+      "medications": [
+        {
+          "name": "methotrexate",
+          "dose": "15 mg"
+        }
+      ],
+      "clinical_note": "Refractory rheumatoid arthritis diagnosed per 2021 EULAR criteria after inadequate response to traditional DMARD therapy."
+    },
+    "trials": [
+      {
+        "nct_id": "NCT06979271",
+        "title": "Efficacy and Safety of Telitacicept Combined With Tofacitinib for Refractory Rheumatoid Arthritis",
+        "status": "RECRUITING",
+        "phase": "",
+        "conditions": [
+          "Telitacicept",
+          "Treatment Compliance",
+          "Rheumatoid Arthritis"
+        ],
+        "interventions": [
+          "Telitacicept Tofacitinib"
+        ],
+        "min_age_years": 18,
+        "max_age_years": 85,
+        "sex": "ALL",
+        "eligibility_text": "Inclusion Criteria:\n\n1. Age 18-85 years\n2. Diagnosed with refractory rheumatoid arthritis according to the 2021 EULAR (European Alliance of Associations for Rheumatology) diagnostic criteria\n3. The traditional disease-improving rheumatic drug treatment is ineffective, and the use of two or more biological/targeted disease-improving anti-rheumatic drugs is ineffective, and telitacicept combined with tofacitinib is required treated patients\n4. Voluntarily provided written informed consent -\n\nExclusion Criteria:\n\n1. Exclusion of patients with severe diseases of major organs (e.g., heart, liver, or lungs)\n2. Patients with malignancies, hematological disorders, or other autoimmune diseases (excluding rheumatoid arthritis)\n3. History of allergy/hypersensitivity to the study medications (Telitacicept or Tofacitinib)\n4. Active tuberculosis or active infectious diseases requiring systemic treatment\n5. Pregnancy, lactation, or refusal to use contraception during the study\n6. Failure to complete the prescribed Telitacicept + Tofacitinib regimen due to: Non-adherence or Severe adverse reactions\n7. Other conditions contraindicating participation per investigator judgment -",
+        "locations": [
+          "Hangzhou, China"
+        ]
+      },
+      {
+        "nct_id": "NCT07381296",
+        "title": "Prognostic Factors and Predictors of Disease Flare in Patients With Rheumatoid Arthritis",
+        "status": "RECRUITING",
+        "phase": "",
+        "conditions": [
+          "Rheumatoid Arthritis Disease Flare"
+        ],
+        "interventions": [
+          "Clinical and Laboratory Monitoring for RA Disease Flare"
+        ],
+        "min_age_years": 18,
+        "max_age_years": null,
+        "sex": "ALL",
+        "eligibility_text": "Inclusion Criteria:\n\n* Age: patients \\>18 years old.\n* Patients with rheumatoid arthritis diagnosed according to the 2010 American College of Rheumatology (ACR)/European Alliance of Associations for Rheumatology Classification Criteria for RA.\n* Clinical remission or low disease activity according to the disease activity score in 28 joints (DAS28).\n\nExclusion Criteria:\n\n* Age \\< 18 years.\n* Any autoimmune disease other than Rheumatoid arthritis. Severe infection, pregnancy, and malignancy.",
+        "locations": [
+          "Sohag, Egypt"
+        ]
+      }
+    ],
+    "labels": {
+      "NCT06979271": 2,
+      "NCT07381296": 1
+    },
+    "expected_categories": {
+      "NCT06979271": "Highly Recommended",
+      "NCT07381296": "Low Fit"
+    }
   }
 ]
