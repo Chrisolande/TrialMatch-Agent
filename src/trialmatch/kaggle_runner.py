@@ -99,7 +99,7 @@ class KaggleRunner:
         self.timeout_seconds = cfg.kaggle_exec_timeout_seconds
         self.http_client = http_client
         self.ws_connect = ws_connect or websockets.asyncio.client.connect
-        self.exec_lock = asyncio.Lock()
+        self.exec_lock = asyncio.Semaphore(2)
 
     @property
     def redacted_proxy_url(self) -> str:
@@ -371,7 +371,7 @@ def make_kaggle_ollama_caller(
             "stream": False,
             "format": "json",
             "think": think,
-            "options": {"temperature": 0.0, "num_ctx": 16384},
+            "options": {"temperature": 0.0, "num_ctx": 16384, "num_predict": 900},
         }
         b64_payload = base64.b64encode(json.dumps(payload).encode("utf-8")).decode("ascii")
         snippet = f"""

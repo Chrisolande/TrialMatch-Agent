@@ -31,7 +31,7 @@ PENDING_CONTEXTS: dict[str, tuple[PatientProfile, list[TrialRecord], bool]] = {}
 class MatchRequest(BaseModel):
     patient: PatientProfile
     offline_demo: bool = True
-    max_trials: int = Field(default=5, ge=1, le=20)
+    max_trials: int = Field(default=3, ge=1, le=20)
     custom_trials: list[TrialRecord] = Field(default_factory=list)
 
 

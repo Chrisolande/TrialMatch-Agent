@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from loguru import logger
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from trialmatch.criteria import ParsedCriteriaOutput
 from trialmatch.gateway import ContextBundle, LLMGateway
@@ -46,6 +46,11 @@ class JudgeClaimOutput(BaseModel):
     patient_quote: str = ""
     protocol_quote: str = ""
     rationale: str = ""
+
+    @field_validator("criterion_text", "criterion_type", "patient_quote", "protocol_quote", "rationale", mode="before")
+    @classmethod
+    def coerce_none_to_empty(cls, value: object) -> str:
+        return "" if value is None else str(value)
 
 
 class JudgeOutput(BaseModel):
@@ -90,15 +95,15 @@ def format_patient_snapshot(patient: PatientProfile, *, lab_staleness_days: int 
 
 
 def format_criteria_snapshot(parsed: ParsedCriteriaOutput, trial: TrialRecord) -> str:
-    lines = [f"Trial: {trial.nct_id} — {trial.title}", "Inclusion:"]
-    for inc in parsed.inclusion:
-        note = f" (context: {inc.augmented_note})" if inc.augmented_note else ""
-        lines.append(f"- {inc.text}{note}")
-    lines.append("Exclusion:")
-    for exc in parsed.exclusion:
-        note = f" (context: {exc.augmented_note})" if exc.augmented_note else ""
-        lines.append(f"- {exc.text}{note}")
-    lines.append(f"\nRaw eligibility text:\n{trial.eligibility_text}")
+    """Compact criteria block (avoids duplicating full raw eligibility text twice)."""
+    lines = [f"Trial: {trial.nct_id} - {trial.title}"]
+    if trial.eligibility_text.strip():
+        lines.append(trial.eligibility_text.strip())
+    else:
+        lines.append("Inclusion:")
+        lines.extend(f"- {inc.text}" for inc in parsed.inclusion)
+        lines.append("Exclusion:")
+        lines.extend(f"- {exc.text}" for exc in parsed.exclusion)
     return "\n".join(lines)
 
 

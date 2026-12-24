@@ -63,7 +63,10 @@
           <label style="margin:0; display:flex; gap:6px; align-items:center; color:var(--text);">
             <input id="offline" type="checkbox" checked style="width:auto;" /> Offline Demo Mode
           </label>
-          <button id="runBtn">Run Match</button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input id="maxTrials" type="number" value="3" min="1" max="10" title="Max trials" style="width:58px;" />
+            <button id="runBtn" style="flex:1;">Run Match</button>
+          </div>
         </div>
       </div>
       <div id="phiPanel" class="panel hidden">
@@ -136,6 +139,10 @@
       return "warn";
     }
 
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
     function renderResults(data) {
       lastMd = data.reader_md || "";
       $("dlBtn").classList.toggle("hidden", !lastMd);
@@ -149,21 +156,21 @@
       $("trials").innerHTML = fits.length ? fits.map(f => `
         <div class="trial">
           <div class="trial-head">
-            <strong>${f.nct_id} ${f.title || ""}</strong>
+            <strong>${esc(f.nct_id)} ${esc(f.title)}</strong>
             <div>
-              <span class="badge ${statusClass(f.eligibility_status)}">${f.eligibility_status}</span>
-              <span class="badge">${f.category} (${f.fit_score}/100)</span>
+              <span class="badge ${statusClass(f.eligibility_status)}">${esc(f.eligibility_status)}</span>
+              <span class="badge">${esc(f.category)} (${esc(f.fit_score)}/100)</span>
             </div>
           </div>
-          <div class="meta">Confidence: ${f.confidence} | Criterion coverage: ${(f.criterion_coverage * 100).toFixed(0)}%</div>
-          <div class="meta">${f.rationale || ""}</div>
-          ${(f.claims || []).map(c => `<div class="quote"><b>${c.status}</b> ${c.quote_verified ? "[verified]" : "[unverified]"}: "${c.patient_quote}" / "${c.protocol_quote}"</div>`).join("")}
+          <div class="meta">Confidence: ${esc(f.confidence)} | Criterion coverage: ${(f.criterion_coverage * 100).toFixed(0)}%</div>
+          <div class="meta">${esc(f.rationale)}</div>
+          ${(f.claims || []).map(c => `<div class="quote"><b>${esc(c.status)}</b> ${c.quote_verified ? "[verified]" : "[unverified]"}: "${esc(c.patient_quote)}" / "${esc(c.protocol_quote)}"</div>`).join("")}
         </div>
       `).join("") : "No trials matched pre-filter.";
 
       const tr = data.audit_trace || {};
       $("eventList").innerHTML = (tr.events || []).map(e =>
-        `<span class="badge ${e.success ? "ok" : "warn"}">${e.node_name}${e.recovered ? " (recovered)" : ""}</span>`
+        `<span class="badge ${e.success ? "ok" : "warn"}">${esc(e.node_name)}${e.recovered ? " (recovered)" : ""}</span>`
       ).join("");
       $("traceMeta").textContent = `Slot tokens: ${JSON.stringify(tr.slot_tokens || {})} | Downgraded quotes: ${tr.claims_downgraded_unverified || 0} | Prefilter dropped: ${Object.keys(tr.prefilter_dropped || {}).length}`;
       $("auditJson").textContent = JSON.stringify(tr, null, 2);
@@ -181,9 +188,19 @@
 
     $("runBtn").onclick = async () => {
       $("runBtn").disabled = true;
+      const t0 = Date.now();
+      const offline = $("offline").checked;
+      const tick = setInterval(() => {
+        const secs = Math.floor((Date.now() - t0) / 1000);
+        $("trials").textContent = offline
+          ? `Running offline demo... ${secs}s`
+          : `Fetching CT.gov v2 and evaluating on configured LLM... ${secs}s`;
+      }, 1000);
+      $("trials").textContent = offline ? "Running offline demo..." : "Fetching CT.gov v2 and evaluating on configured LLM... 0s";
       try {
         const payload = {
-          offline_demo: $("offline").checked,
+          offline_demo: offline,
+          max_trials: Number($("maxTrials").value) || 3,
           patient: {
             patient_id: "web-demo",
             age: Number($("age").value) || 55,
@@ -200,6 +217,7 @@
       } catch (err) {
         $("trials").textContent = "Error: " + err.message;
       } finally {
+        clearInterval(tick);
         $("runBtn").disabled = false;
       }
     };

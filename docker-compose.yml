@@ -9,5 +9,8 @@ services:
     environment:
       CHECKPOINT_DB: /app/data/clinmatch_hitl.db
     volumes:
-      - ./data:/app/data
+      - clinmatch_data:/app/data
     restart: unless-stopped
+
+volumes:
+  clinmatch_data:
