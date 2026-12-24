@@ -21,11 +21,11 @@ from trialmatch.models import AuditTrace, PatientProfile, SourceManifest, TrialF
 from trialmatch.privacy import redact_phi_text
 from trialmatch.workflow import build_hitl_review_graph, run_matching_pipeline
 
-_TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "index.html"
-_DEFAULT_DB = os.getenv("CHECKPOINT_DB", "data/clinmatch_hitl.db")
+TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "index.html"
+DEFAULT_DB = os.getenv("CHECKPOINT_DB", "data/clinmatch_hitl.db")
 
 # In-process registry mapping active thread_id -> (patient, trials, offline_mode) for resume calls.
-_PENDING_CONTEXTS: dict[str, tuple[PatientProfile, list[TrialRecord], bool]] = {}
+PENDING_CONTEXTS: dict[str, tuple[PatientProfile, list[TrialRecord], bool]] = {}
 
 
 class MatchRequest(BaseModel):
@@ -41,7 +41,7 @@ class HitlResumeRequest(BaseModel):
     note: str = ""
 
 
-def _load_presets() -> list[dict[str, Any]]:
+def load_presets() -> list[dict[str, Any]]:
     if not VIGNETTES_PATH.exists():
         return []
     raw = json.loads(VIGNETTES_PATH.read_text(encoding="utf-8"))
@@ -51,11 +51,11 @@ def _load_presets() -> list[dict[str, Any]]:
 def create_app(checkpoint_db: str | None = None) -> FastAPI:
     """Create the ClinMatch FastAPI application."""
     app = FastAPI(title="ClinMatch", version="2.0.0")
-    db_path = (checkpoint_db if checkpoint_db is not None else _DEFAULT_DB).strip() or None
+    db_path = (checkpoint_db if checkpoint_db is not None else DEFAULT_DB).strip() or None
 
     @app.get("/", response_class=HTMLResponse)
     async def index() -> HTMLResponse:
-        return HTMLResponse(_TEMPLATE_PATH.read_text(encoding="utf-8"))
+        return HTMLResponse(TEMPLATE_PATH.read_text(encoding="utf-8"))
 
     @app.get("/api/health")
     async def health() -> dict[str, Any]:
@@ -73,7 +73,7 @@ def create_app(checkpoint_db: str | None = None) -> FastAPI:
 
     @app.get("/api/presets")
     async def presets() -> list[dict[str, Any]]:
-        return _load_presets()
+        return load_presets()
 
     @app.post("/api/match")
     async def match(req: MatchRequest) -> dict[str, Any]:
@@ -88,12 +88,12 @@ def create_app(checkpoint_db: str | None = None) -> FastAPI:
             trials = req.custom_trials
             manifests: list[SourceManifest] = []
             if not trials:
-                for p in _load_presets():
+                for p in load_presets():
                     if p.get("patient", {}).get("primary_condition") == req.patient.primary_condition:
                         trials = [TrialRecord.model_validate(t) for t in p.get("trials", [])]
                         break
             if not trials:
-                preset_fallback = _load_presets()
+                preset_fallback = load_presets()
                 if preset_fallback:
                     trials = [TrialRecord.model_validate(t) for t in preset_fallback[0].get("trials", [])]
         else:
@@ -136,7 +136,7 @@ def create_app(checkpoint_db: str | None = None) -> FastAPI:
                 )
                 if paused.interrupts:
                     hitl_interrupt = dict(paused.interrupts[0].value)
-                    _PENDING_CONTEXTS[trace.run_id] = (req.patient, trials, req.offline_demo)
+                    PENDING_CONTEXTS[trace.run_id] = (req.patient, trials, req.offline_demo)
 
         return {
             "thread_id": trace.run_id,
@@ -150,7 +150,7 @@ def create_app(checkpoint_db: str | None = None) -> FastAPI:
 
     @app.post("/api/hitl/resume")
     async def hitl_resume(req: HitlResumeRequest) -> dict[str, Any]:
-        ctx = _PENDING_CONTEXTS.get(req.thread_id)
+        ctx = PENDING_CONTEXTS.get(req.thread_id)
         if ctx is None:
             raise HTTPException(status_code=404, detail="Unknown or expired HITL thread_id.")
         patient, trials, offline_demo = ctx
@@ -179,7 +179,7 @@ def create_app(checkpoint_db: str | None = None) -> FastAPI:
             f"hitl_review:{state['status']}:approved={req.approved}"
             + (f":note={req.note}" if req.note.strip() else "")
         )
-        _PENDING_CONTEXTS.pop(req.thread_id, None)
+        PENDING_CONTEXTS.pop(req.thread_id, None)
         return {
             "thread_id": req.thread_id,
             "status": state["status"],
