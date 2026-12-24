@@ -34,6 +34,28 @@
       --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
     }
 
+    html[data-theme="dark"] {
+      --canvas: #0d1419;
+      --surface: #141e25;
+      --surface-alt: #1b2831;
+      --border: #263641;
+      --border-strong: #344a58;
+      --ink: #e4edf2;
+      --ink-muted: #93a7b4;
+      --accent: #3cb4ad;
+      --accent-hover: #52c7c0;
+      --accent-soft: #122d2c;
+      --ok-ink: #6ee7b7;
+      --ok-bg: #0f2920;
+      --ok-bd: #1d5642;
+      --warn-ink: #fcd34d;
+      --warn-bg: #2a210f;
+      --warn-bd: #5e471a;
+      --bad-ink: #fca5a5;
+      --bad-bg: #2d1417;
+      --bad-bd: #5f262c;
+    }
+
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -249,6 +271,7 @@
       <div class="status-pills">
         <span id="modelPill" class="pill accent">Loading runtime...</span>
         <span id="privacyPill" class="pill">Privacy: checking</span>
+        <button id="themeBtn" type="button" class="chip" aria-label="Toggle color theme">Dark</button>
       </div>
     </div>
   </header>
@@ -376,6 +399,22 @@
     let lastMd = "";
     let activeThread = null;
     const el = (id) => document.getElementById(id);
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      el("themeBtn").textContent = theme === "dark" ? "Light" : "Dark";
+      try { localStorage.setItem("clinmatch-theme", theme); } catch { /* ignore */ }
+    }
+
+    const savedTheme = (() => {
+      try { return localStorage.getItem("clinmatch-theme"); } catch { return null; }
+    })();
+    const preferredTheme = savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    applyTheme(preferredTheme);
+    el("themeBtn").onclick = () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    };
 
     function esc(v) {
       return String(v ?? "").replace(/[&<>"']/g, c => ({
