@@ -3,242 +3,643 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ClinMatch | Glass-Box Clinical Trial Matching</title>
+  <title>ClinMatch | Clinical Trial Evidence Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
   <style>
-    :root { --bg: #0f1419; --card: #182028; --border: #2a3644; --text: #e6edf3; --muted: #8b9bb0; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; }
+    :root {
+      --canvas: #f6f8f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f4f6;
+      --border: #dde4e8;
+      --border-strong: #c4d0d6;
+      --ink: #11222c;
+      --ink-muted: #526470;
+      --accent: #0d6b68;
+      --accent-hover: #095250;
+      --accent-soft: #e6f3f2;
+      --ok-ink: #166534;
+      --ok-bg: #ecfdf3;
+      --ok-bd: #bbf7d0;
+      --warn-ink: #92400e;
+      --warn-bg: #fffbeb;
+      --warn-bd: #fde68a;
+      --bad-ink: #991b1b;
+      --bad-bg: #fef2f2;
+      --bad-bd: #fecaca;
+      --radius: 10px;
+      --serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
-    header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-    header h1 { margin: 0; font-size: 1.2rem; }
-    .badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
-    .badge.ok { color: var(--ok); border-color: var(--ok); }
-    .badge.warn { color: var(--warn); border-color: var(--warn); }
-    .badge.bad { color: var(--bad); border-color: var(--bad); }
-    main { display: grid; grid-template-columns: 360px 1fr; gap: 16px; padding: 16px 24px; max-width: 1400px; margin: 0 auto; }
-    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-    h2 { margin: 0 0 10px; font-size: 0.95rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
-    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 8px 0 3px; }
-    input, select, textarea { width: 100%; background: #0f1419; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-size: 0.88rem; }
-    textarea { min-height: 70px; resize: vertical; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    button { background: var(--accent); color: #062133; font-weight: 600; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; font-size: 0.86rem; }
-    button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
-    button:disabled { opacity: 0.5; cursor: wait; }
-    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-    .trial { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #12181f; }
-    .trial-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .meta { font-size: 0.8rem; color: var(--muted); margin: 6px 0; }
-    .quote { font-size: 0.78rem; background: #0f1419; border-left: 3px solid var(--accent); padding: 4px 8px; margin: 4px 0; color: var(--muted); }
-    pre { background: #0b0f14; border: 1px solid var(--border); border-radius: 6px; padding: 10px; overflow-x: auto; font-size: 0.76rem; max-height: 280px; }
-    .events { display: flex; flex-wrap: wrap; gap: 6px; }
-    .hitl { border-color: var(--warn); background: #1f1b10; }
-    .hidden { display: none; }
-    .disclaimer { font-size: 0.75rem; color: var(--muted); padding: 0 24px 16px; max-width: 1400px; margin: 0 auto; }
+    html, body { margin: 0; padding: 0; background: var(--canvas); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 12px; }
+    .brand h1 { font-family: var(--serif); font-size: 1.55rem; font-weight: 600; margin: 0; letter-spacing: -0.015em; color: var(--ink); }
+    .brand span { font-size: 0.82rem; color: var(--ink-muted); }
+    .status-pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+    .pill.ok { color: var(--ok-ink); background: var(--ok-bg); border-color: var(--ok-bd); }
+    .pill.warn { color: var(--warn-ink); background: var(--warn-bg); border-color: var(--warn-bd); }
+    .pill.bad { color: var(--bad-ink); background: var(--bad-bg); border-color: var(--bad-bd); }
+    .pill.accent { color: var(--accent); background: var(--accent-soft); border-color: #b7dedc; }
+
+    .workspace {
+      max-width: 1380px;
+      margin: 20px auto 32px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 348px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .intake-col { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 14px; }
+    .board-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .card-title {
+      font-family: var(--serif);
+      font-size: 1.08rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 0 0 6px;
+    }
+
+    label { display: block; font-size: 0.78rem; font-weight: 500; color: var(--ink-muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      color: var(--ink);
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus { background: var(--surface); border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+    textarea { min-height: 88px; resize: vertical; line-height: 1.45; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    button {
+      font-family: var(--sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      border-radius: 7px;
+      padding: 8px 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    button.primary { background: var(--accent); color: #ffffff; }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    button.secondary:hover:not(:disabled) { background: var(--surface-alt); border-color: var(--accent); color: var(--accent); }
+    button.chip { font-size: 0.76rem; font-weight: 500; padding: 4px 10px; background: var(--surface-alt); color: var(--ink); border-color: var(--border); }
+    button.chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    button.chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button:disabled { opacity: 0.55; cursor: wait; }
+
+    .run-row { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.82rem; }
+    .check-label { margin: 0; display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-weight: 500; cursor: pointer; }
+    .check-label input { width: auto; accent-color: var(--accent); }
+    .max-trials-wrap { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); font-size: 0.78rem; }
+    .max-trials-wrap input { width: 54px; padding: 4px 6px; font-family: var(--mono); text-align: center; }
+
+    .phi-card { background: var(--accent-soft); border-color: #b7dedc; }
+    .phi-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+    .summary-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; }
+    .stat-label { font-size: 0.73rem; color: var(--ink-muted); font-weight: 500; }
+    .stat-val { font-family: var(--mono); font-size: 1.35rem; font-weight: 600; color: var(--ink); margin-top: 2px; }
+
+    .hitl-card { background: var(--warn-bg); border: 1px solid var(--warn-bd); border-left: 4px solid #d97706; }
+    .hitl-list { margin: 8px 0 12px; padding-left: 18px; color: var(--warn-ink); font-size: 0.86rem; }
+    .hitl-list li { margin: 3px 0; }
+    .hitl-card textarea { background: #fff; border-color: var(--warn-bd); min-height: 68px; }
+
+    .trial-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+    .trial-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .trial-id { font-family: var(--mono); font-size: 0.78rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+    .trial-id:hover { text-decoration: underline; }
+    .trial-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; margin: 2px 0 0; color: var(--ink); line-height: 1.3; }
+    .trial-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0 12px; padding: 10px 12px; background: var(--canvas); border: 1px solid var(--border); border-radius: 8px; }
+    .meter-label { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--ink-muted); font-family: var(--mono); margin-bottom: 4px; }
+    .bar { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.35s ease; }
+    .bar.ok > span { background: var(--ok-ink); }
+    .bar.warn > span { background: #d97706; }
+    .bar.bad > span { background: var(--bad-ink); }
+
+    .rationale { font-size: 0.88rem; color: var(--ink); margin: 0 0 14px; }
+
+    .quote-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .quote-table th {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      background: var(--surface-alt);
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .quote-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .quote-table tr:last-child td { border-bottom: none; }
+    .q-mono { font-family: var(--mono); font-size: 0.76rem; color: var(--ink); }
+    .q-muted { color: var(--ink-muted); font-style: italic; }
+
+    .empty-state { text-align: center; padding: 38px 20px; color: var(--ink-muted); }
+    .empty-state h3 { font-family: var(--serif); font-size: 1.2rem; color: var(--ink); margin: 0 0 6px; font-weight: 500; }
+
+    .loading-box { padding: 24px 20px; }
+    .loading-line { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-alt) 25%, #e3eaee 50%, var(--surface-alt) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; margin: 10px 0; }
+    .loading-line.short { width: 42%; }
+    .loading-line.mid { width: 70%; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @media (prefers-reduced-motion: reduce) { .loading-line { animation: none; } .bar > span { transition: none; } }
+
+    .timeline { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .token-row { display: flex; flex-wrap: wrap; gap: 14px; font-family: var(--mono); font-size: 0.74rem; color: var(--ink-muted); padding: 8px 0; border-top: 1px solid var(--border); }
+    details summary { cursor: pointer; font-size: 0.8rem; font-weight: 500; color: var(--accent); margin-top: 6px; }
+    pre { background: #11222c; color: #dbe7ee; border-radius: 8px; padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: 0.74rem; max-height: 300px; margin: 8px 0 0; }
+
+    .footer-note { max-width: 1380px; margin: 0 auto 28px; padding: 0 24px; font-size: 0.76rem; color: var(--ink-muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; padding: 0 14px; }
+      .intake-col { position: static; }
+      .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .meters { grid-template-columns: 1fr; }
+      .quote-table thead { display: none; }
+      .quote-table tr, .quote-table td { display: block; width: 100%; }
+      .quote-table td { border-bottom: none; padding: 5px 10px; }
+      .quote-table tr { border-bottom: 1px solid var(--border); padding: 6px 0; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>ClinMatch <span class="badge">Glass-Box Clinical Trial Matching</span></h1>
-    <span id="healthBadge" class="badge">Connecting...</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>ClinMatch</h1>
+        <span>Evidence-backed clinical trial matching</span>
+      </div>
+      <div class="status-pills">
+        <span id="modelPill" class="pill accent">Loading runtime...</span>
+        <span id="privacyPill" class="pill">Privacy: checking</span>
+      </div>
+    </div>
   </header>
-  <main>
-    <section>
-      <div class="panel">
-        <h2>Specialty Presets</h2>
+
+  <main class="workspace">
+    <aside class="intake-col">
+      <section class="card">
+        <p class="eyebrow">Patient intake chart</p>
         <div id="presets" class="presets"></div>
-        <label>Primary Condition</label>
-        <input id="condition" value="Non-Small Cell Lung Cancer" />
-        <div class="row">
-          <div><label>Age</label><input id="age" type="number" value="58" min="0" max="120" /></div>
-          <div><label>Sex</label><select id="sex"><option value="female">female</option><option value="male">male</option><option value="other">other</option><option value="unknown">unknown</option></select></div>
+
+        <label for="condition">Primary condition</label>
+        <input id="condition" value="Non-Small Cell Lung Cancer" placeholder="e.g. Sickle Cell Disease" />
+
+        <div class="grid-2">
+          <div>
+            <label for="age">Age (years)</label>
+            <input id="age" type="number" value="58" min="0" max="120" />
+          </div>
+          <div>
+            <label for="sex">Sex</label>
+            <select id="sex">
+              <option value="female">female</option>
+              <option value="male">male</option>
+              <option value="other">other</option>
+              <option value="unknown">unknown</option>
+            </select>
+          </div>
         </div>
-        <label>Biomarkers (comma-separated)</label>
-        <input id="biomarkers" value="KRAS G12C" />
-        <label>Medications (comma-separated)</label>
-        <input id="medications" value="" placeholder="e.g. warfarin, lisinopril" />
-        <label>Clinical Note (PHI is scrubbed before remote calls)</label>
+
+        <label for="biomarkers">Biomarkers (comma-separated)</label>
+        <input id="biomarkers" value="KRAS G12C" placeholder="e.g. HbSS, HbF 12%" />
+
+        <label for="medications">Medications (comma-separated)</label>
+        <input id="medications" value="" placeholder="e.g. hydroxyurea, folic acid" />
+
+        <label for="note">Clinical note</label>
         <textarea id="note">Name: Demo Patient, MRN: DEMO-001, DOB 1968-04-12. ECOG 1.</textarea>
-        <div class="row" style="margin-top:10px; align-items:center;">
-          <label style="margin:0; display:flex; gap:6px; align-items:center; color:var(--text);">
-            <input id="offline" type="checkbox" checked style="width:auto;" /> Offline Demo Mode
-          </label>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <input id="maxTrials" type="number" value="3" min="1" max="10" title="Max trials" style="width:58px;" />
-            <button id="runBtn" style="flex:1;">Run Match</button>
+
+        <div class="run-row">
+          <div class="toggle-row">
+            <label class="check-label" for="offline">
+              <input id="offline" type="checkbox" checked />
+              Offline demo mode
+            </label>
+            <span class="max-trials-wrap">
+              Trials
+              <input id="maxTrials" type="number" value="3" min="1" max="10" aria-label="Max trials" />
+            </span>
+          </div>
+          <button id="runBtn" class="primary" style="width:100%;">Run match</button>
+        </div>
+      </section>
+
+      <section id="phiCard" class="card phi-card hidden">
+        <p class="eyebrow">PHI shield</p>
+        <div id="phiSummary" style="font-size:0.82rem; color:var(--ink);"></div>
+        <div id="phiChips" class="phi-list"></div>
+      </section>
+    </aside>
+
+    <section class="board-col">
+      <div id="summaryStrip" class="summary-strip hidden">
+        <div class="stat"><div class="stat-label">Trials evaluated</div><div id="statTotal" class="stat-val">0</div></div>
+        <div class="stat"><div class="stat-label">Eligible</div><div id="statEligible" class="stat-val" style="color:var(--ok-ink);">0</div></div>
+        <div class="stat"><div class="stat-label">Needs review</div><div id="statReview" class="stat-val" style="color:var(--warn-ink);">0</div></div>
+        <div class="stat"><div class="stat-label">Elapsed</div><div id="statTime" class="stat-val">0.0s</div></div>
+      </div>
+
+      <section id="hitlCard" class="card hitl-card hidden">
+        <h2 class="card-title" style="color:var(--warn-ink);">
+          Human review required
+          <span class="pill warn">LangGraph HITL paused</span>
+        </h2>
+        <p style="margin:0; font-size:0.84rem; color:var(--warn-ink);">Supply any missing details below to resume from the SQLite checkpoint and re-score affected trials.</p>
+        <ul id="hitlItems" class="hitl-list"></ul>
+        <label for="hitlNote" style="color:var(--warn-ink);">Clinician update</label>
+        <textarea id="hitlNote" placeholder="e.g. Lives 15 min from site. Hb 8.4 g/dL. 2 transfusions in last 12 months."></textarea>
+        <div style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+          <button id="resumeBtn" class="primary">Resume &amp; rescore</button>
+          <span id="hitlStatus" style="font-size:0.8rem; color:var(--warn-ink);"></span>
+        </div>
+      </section>
+
+      <section class="card" style="padding: 14px 20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <p class="eyebrow" style="margin:0;">Evidence board</p>
+            <span id="modeSub" style="font-size:0.82rem; color:var(--ink-muted);">Ready to evaluate patient profile.</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span id="modePill" class="pill hidden"></span>
+            <button id="dlBtn" class="secondary hidden">Download report (.md)</button>
           </div>
         </div>
-      </div>
-      <div id="phiPanel" class="panel hidden">
-        <h2>PHI Shield</h2>
-        <div id="phiInfo" class="meta"></div>
-      </div>
-    </section>
+      </section>
 
-    <section>
-      <div id="hitlPanel" class="panel hitl hidden">
-        <h2>LangGraph HITL Review Required</h2>
-        <div id="hitlItems" class="meta"></div>
-        <label>Clinician Update / Missing Values</label>
-        <input id="hitlNote" placeholder="e.g. ECOG 1 confirmed, PD-L1 50%" />
-        <div style="margin-top:8px; display:flex; gap:8px;">
-          <button id="resumeBtn">Resume &amp; Rescore</button>
-        </div>
+      <div id="trialsContainer">
+        <section class="card empty-state">
+          <h3>No matching run yet</h3>
+          <p style="margin:0;">Pick a specialty preset or enter any condition, then click <strong>Run match</strong>. Uncheck <em>Offline demo mode</em> to query live ClinicalTrials.gov v2.</p>
+        </section>
       </div>
 
-      <div class="panel">
-        <div class="trial-head">
-          <h2 style="margin:0;">Ranked Trials</h2>
-          <div style="display:flex; gap:6px;">
-            <span id="modeBadge" class="badge hidden"></span>
-            <button id="dlBtn" class="ghost hidden">Download Report (.md)</button>
-          </div>
-        </div>
-        <div id="trials" class="meta">Click <b>Run Match</b> to evaluate a patient against clinical trials.</div>
-      </div>
-
-      <div id="tracePanel" class="panel hidden">
-        <h2>Glass-Box Execution Trace</h2>
-        <div id="eventList" class="events"></div>
-        <div id="traceMeta" class="meta"></div>
-        <details><summary style="cursor:pointer; font-size:0.82rem; color:var(--muted);">Raw AuditTrace JSON</summary><pre id="auditJson"></pre></details>
-      </div>
+      <section id="traceCard" class="card hidden">
+        <h2 class="card-title">
+          Execution trace
+          <span id="traceSummaryPill" class="pill">0 events</span>
+        </h2>
+        <div id="timeline" class="timeline"></div>
+        <div id="tokenRow" class="token-row"></div>
+        <details>
+          <summary>Inspect raw AuditTrace JSON</summary>
+          <pre id="auditJson"></pre>
+        </details>
+      </section>
     </section>
   </main>
-  <div class="disclaimer">Research and decision-support demo only. Not certified for real-patient clinical care.</div>
+
+  <footer class="footer-note">
+    <span>Research and decision-support demo only. Not certified for real-patient clinical care.</span>
+    <span>Durable HITL checkpoints backed by LangGraph + SQLite.</span>
+  </footer>
+
   <script>
     let lastMd = "";
     let activeThread = null;
-    const $ = (id) => document.getElementById(id);
+    const el = (id) => document.getElementById(id);
 
-    async function init() {
-      const h = await fetch("/api/health").then(r => r.json());
-      $("healthBadge").textContent = `${h.llm_provider}:${h.reasoning_model} | ${h.llm_privacy_mode}`;
-      const list = await fetch("/api/presets").then(r => r.json());
-      const box = $("presets");
-      list.forEach((p, idx) => {
-        const b = document.createElement("button");
-        b.className = "ghost";
-        b.textContent = p.domain || p.patient.primary_condition || `Case ${idx + 1}`;
-        b.onclick = () => {
-          const pt = p.patient;
-          $("condition").value = pt.primary_condition || "";
-          $("age").value = pt.age ?? 55;
-          $("sex").value = pt.sex || "unknown";
-          $("biomarkers").value = (pt.biomarkers || []).join(", ");
-          $("medications").value = (pt.medications || []).map(m => m.name).join(", ");
-          $("note").value = pt.clinical_note || "";
-        };
-        box.appendChild(b);
-      });
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
     }
 
-    function statusClass(s) {
-      if (s === "POTENTIALLY_ELIGIBLE") return "ok";
-      if (s === "NOT_ELIGIBLE") return "bad";
+    function statusTone(status) {
+      if (status === "POTENTIALLY_ELIGIBLE" || status === "MEETS") return "ok";
+      if (status === "NOT_ELIGIBLE" || status === "FAILS") return "bad";
       return "warn";
     }
 
-    function esc(v) {
-      return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    function scoreTone(score) {
+      if (score >= 90) return "ok";
+      if (score >= 70) return "";
+      if (score >= 45) return "warn";
+      return "bad";
     }
 
-    function renderResults(data) {
-      lastMd = data.reader_md || "";
-      $("dlBtn").classList.toggle("hidden", !lastMd);
-      if (data.mode) { $("modeBadge").textContent = data.mode; $("modeBadge").classList.remove("hidden"); }
-      if (data.phi_redactions) {
-        const counts = Object.entries(data.phi_redactions.counts || {}).map(([k, v]) => `${k}:${v}`).join(", ") || "none";
-        $("phiInfo").textContent = `Backend: ${data.phi_redactions.backend} | Redacted: ${counts}`;
-        $("phiPanel").classList.remove("hidden");
+    async function init() {
+      try {
+        const health = await fetch("/api/health").then(r => r.json());
+        el("modelPill").textContent = `${health.llm_provider}:${health.reasoning_model}`;
+        el("privacyPill").textContent = `PHI: ${health.llm_privacy_mode}`;
+        if (health.llm_privacy_mode === "deidentified") el("privacyPill").classList.add("ok");
+      } catch {
+        el("modelPill").textContent = "Backend unreachable";
       }
+
+      try {
+        const presets = await fetch("/api/presets").then(r => r.json());
+        const box = el("presets");
+        presets.forEach((preset, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip";
+          btn.textContent = preset.domain || preset.patient?.primary_condition || `Case ${idx + 1}`;
+          btn.onclick = () => {
+            document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+            btn.classList.add("active");
+            const pt = preset.patient || {};
+            el("condition").value = pt.primary_condition || "";
+            el("age").value = pt.age ?? 55;
+            el("sex").value = pt.sex || "unknown";
+            el("biomarkers").value = (pt.biomarkers || []).join(", ");
+            el("medications").value = (pt.medications || []).map(m => m.name).join(", ");
+            el("note").value = pt.clinical_note || "";
+          };
+          box.appendChild(btn);
+        });
+      } catch {
+        /* ignore preset load errors */
+      }
+    }
+
+    function renderLoading(message) {
+      el("trialsContainer").innerHTML = `
+        <section class="card loading-box">
+          <div style="font-size:0.86rem; font-weight:500; color:var(--accent);" id="loadingLabel">${esc(message)}</div>
+          <div class="loading-line short"></div>
+          <div class="loading-line"></div>
+          <div class="loading-line mid"></div>
+        </section>
+      `;
+    }
+
+    function renderResults(data, elapsedSec) {
+      lastMd = data.reader_md || "";
+      el("dlBtn").classList.toggle("hidden", !lastMd);
+      if (data.mode) {
+        el("modePill").textContent = data.mode;
+        el("modePill").classList.remove("hidden");
+        el("modeSub").textContent = data.mode === "offline_demo"
+          ? "Evaluated using bundled offline presets (zero network/GPU)."
+          : "Evaluated live against ClinicalTrials.gov v2.";
+      }
+
+      if (data.phi_redactions) {
+        const entries = Object.entries(data.phi_redactions.counts || {});
+        el("phiSummary").textContent = entries.length
+          ? `Masked before remote inference (${data.phi_redactions.backend}):`
+          : `No direct identifiers detected in clinical note (${data.phi_redactions.backend}).`;
+        el("phiChips").innerHTML = entries.map(([k, v]) => `<span class="pill accent">${esc(k)}: ${esc(v)}</span>`).join("");
+        el("phiCard").classList.remove("hidden");
+      }
+
       const fits = data.fits || [];
-      $("trials").innerHTML = fits.length ? fits.map(f => `
-        <div class="trial">
-          <div class="trial-head">
-            <strong>${esc(f.nct_id)} ${esc(f.title)}</strong>
-            <div>
-              <span class="badge ${statusClass(f.eligibility_status)}">${esc(f.eligibility_status)}</span>
-              <span class="badge">${esc(f.category)} (${esc(f.fit_score)}/100)</span>
-            </div>
-          </div>
-          <div class="meta">Confidence: ${esc(f.confidence)} | Criterion coverage: ${(f.criterion_coverage * 100).toFixed(0)}%</div>
-          <div class="meta">${esc(f.rationale)}</div>
-          ${(f.claims || []).map(c => `<div class="quote"><b>${esc(c.status)}</b> ${c.quote_verified ? "[verified]" : "[unverified]"}: "${esc(c.patient_quote)}" / "${esc(c.protocol_quote)}"</div>`).join("")}
-        </div>
-      `).join("") : "No trials matched pre-filter.";
+      el("statTotal").textContent = String(fits.length);
+      el("statEligible").textContent = String(fits.filter(f => f.eligibility_status === "POTENTIALLY_ELIGIBLE").length);
+      el("statReview").textContent = String(fits.filter(f => f.eligibility_status === "REQUIRES_REVIEW").length);
+      if (typeof elapsedSec === "number") el("statTime").textContent = `${elapsedSec.toFixed(1)}s`;
+      el("summaryStrip").classList.remove("hidden");
+
+      if (!fits.length) {
+        el("trialsContainer").innerHTML = `
+          <section class="card empty-state">
+            <h3>No recruiting trials passed pre-filtering</h3>
+            <p style="margin:0;">Try broadening the primary condition or reviewing age, sex, or medication filters.</p>
+          </section>`;
+      } else {
+        el("trialsContainer").innerHTML = fits.map(f => {
+          const pctCov = Math.round((f.criterion_coverage || 0) * 100);
+          const pctConf = Math.round((f.confidence || 0) * 100);
+          const claims = f.claims || [];
+          const ctgovUrl = `https://clinicaltrials.gov/study/${encodeURIComponent(f.nct_id)}`;
+          return `
+            <article class="trial-card" style="margin-bottom:12px;">
+              <div class="trial-top">
+                <div style="min-width:0; flex:1;">
+                  <a class="trial-id" href="${ctgovUrl}" target="_blank" rel="noopener noreferrer">${esc(f.nct_id)} ↗</a>
+                  <h3 class="trial-title">${esc(f.title || "Untitled study")}</h3>
+                </div>
+                <div class="trial-badges">
+                  <span class="pill ${statusTone(f.eligibility_status)}">${esc(f.eligibility_status)}</span>
+                  <span class="pill">${esc(f.category)}</span>
+                </div>
+              </div>
+
+              <div class="meters">
+                <div>
+                  <div class="meter-label"><span>Fit score</span><span>${esc(f.fit_score)}/100</span></div>
+                  <div class="bar ${scoreTone(f.fit_score)}"><span style="width:${Math.max(0, Math.min(100, f.fit_score || 0))}%"></span></div>
+                </div>
+                <div>
+                  <div class="meter-label"><span>Confidence</span><span>${pctConf}%</span></div>
+                  <div class="bar"><span style="width:${pctConf}%"></span></div>
+                </div>
+                <div>
+                  <div class="meter-label"><span>Criterion coverage</span><span>${pctCov}%</span></div>
+                  <div class="bar ${pctCov === 100 ? "ok" : "warn"}"><span style="width:${pctCov}%"></span></div>
+                </div>
+              </div>
+
+              <p class="rationale">${esc(f.rationale || "No rationale provided.")}</p>
+
+              ${claims.length ? `
+                <table class="quote-table">
+                  <thead>
+                    <tr>
+                      <th style="width:130px;">Verdict</th>
+                      <th>Patient evidence</th>
+                      <th>Protocol clause</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${claims.map(c => `
+                      <tr>
+                        <td>
+                          <span class="pill ${statusTone(c.status)}">${esc(c.status)}</span>
+                          <div style="margin-top:4px; font-family:var(--mono); font-size:0.68rem; color:${c.quote_verified ? "var(--ok-ink)" : "var(--warn-ink)"};">
+                            ${c.quote_verified ? "quote verified" : "downgraded"}
+                          </div>
+                        </td>
+                        <td class="${c.patient_quote ? "q-mono" : "q-muted"}">${esc(c.patient_quote || "Not present in note")}</td>
+                        <td class="q-mono">${esc(c.protocol_quote || c.criterion_text || "")}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              ` : ""}
+            </article>`;
+        }).join("");
+      }
 
       const tr = data.audit_trace || {};
-      $("eventList").innerHTML = (tr.events || []).map(e =>
-        `<span class="badge ${e.success ? "ok" : "warn"}">${esc(e.node_name)}${e.recovered ? " (recovered)" : ""}</span>`
+      const events = tr.events || [];
+      el("traceSummaryPill").textContent = `${events.length} events`;
+      el("timeline").innerHTML = events.map(e =>
+        `<span class="pill ${e.success ? "ok" : "warn"}">${esc(e.node_name)}${e.recovered ? " (recovered)" : ""}</span>`
       ).join("");
-      $("traceMeta").textContent = `Slot tokens: ${JSON.stringify(tr.slot_tokens || {})} | Downgraded quotes: ${tr.claims_downgraded_unverified || 0} | Prefilter dropped: ${Object.keys(tr.prefilter_dropped || {}).length}`;
-      $("auditJson").textContent = JSON.stringify(tr, null, 2);
-      $("tracePanel").classList.remove("hidden");
+      const tok = tr.slot_tokens || {};
+      el("tokenRow").innerHTML = [
+        `<span>system: ${tok.system ?? 0}</span>`,
+        `<span>policy: ${tok.policy ?? 0}</span>`,
+        `<span>patient: ${tok.patient ?? 0}</span>`,
+        `<span>external: ${tok.external ?? 0}</span>`,
+        `<span>downgraded quotes: ${tr.claims_downgraded_unverified ?? 0}</span>`,
+        `<span>prefilter dropped: ${Object.keys(tr.prefilter_dropped || {}).length}</span>`,
+      ].join("");
+      el("auditJson").textContent = JSON.stringify(tr, null, 2);
+      el("traceCard").classList.remove("hidden");
 
       if (data.hitl_interrupt) {
         activeThread = data.thread_id;
-        $("hitlItems").textContent = "Missing: " + (data.hitl_interrupt.missing_items || []).join(", ");
-        $("hitlPanel").classList.remove("hidden");
+        const missing = data.hitl_interrupt.missing_items || [];
+        el("hitlItems").innerHTML = missing.map(m => `<li>${esc(m)}</li>`).join("");
+        el("hitlStatus").textContent = "";
+        el("hitlCard").classList.remove("hidden");
       } else {
         activeThread = null;
-        $("hitlPanel").classList.add("hidden");
+        el("hitlCard").classList.add("hidden");
       }
     }
 
-    $("runBtn").onclick = async () => {
-      $("runBtn").disabled = true;
+    el("runBtn").onclick = async () => {
+      el("runBtn").disabled = true;
+      const offline = el("offline").checked;
       const t0 = Date.now();
-      const offline = $("offline").checked;
-      const tick = setInterval(() => {
+      const label = offline ? "Running offline demo" : "Querying ClinicalTrials.gov v2 and evaluating";
+      renderLoading(`${label}... 0s`);
+      const timer = setInterval(() => {
         const secs = Math.floor((Date.now() - t0) / 1000);
-        $("trials").textContent = offline
-          ? `Running offline demo... ${secs}s`
-          : `Fetching CT.gov v2 and evaluating on configured LLM... ${secs}s`;
+        const node = el("loadingLabel");
+        if (node) node.textContent = `${label}... ${secs}s`;
       }, 1000);
-      $("trials").textContent = offline ? "Running offline demo..." : "Fetching CT.gov v2 and evaluating on configured LLM... 0s";
+
       try {
         const payload = {
           offline_demo: offline,
-          max_trials: Number($("maxTrials").value) || 3,
+          max_trials: Math.max(1, Math.min(10, Number(el("maxTrials").value) || 3)),
           patient: {
             patient_id: "web-demo",
-            age: Number($("age").value) || 55,
-            sex: $("sex").value,
-            primary_condition: $("condition").value.trim(),
-            biomarkers: $("biomarkers").value.split(",").map(s => s.trim()).filter(Boolean),
-            medications: $("medications").value.split(",").map(s => s.trim()).filter(Boolean).map(name => ({ name })),
-            clinical_note: $("note").value,
+            age: Number(el("age").value) || 55,
+            sex: el("sex").value,
+            primary_condition: el("condition").value.trim(),
+            biomarkers: el("biomarkers").value.split(",").map(s => s.trim()).filter(Boolean),
+            medications: el("medications").value.split(",").map(s => s.trim()).filter(Boolean).map(name => ({ name })),
+            clinical_note: el("note").value,
           },
         };
-        const res = await fetch("/api/match", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        const res = await fetch("/api/match", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
         if (!res.ok) throw new Error(await res.text());
-        renderResults(await res.json());
+        const data = await res.json();
+        renderResults(data, (Date.now() - t0) / 1000);
       } catch (err) {
-        $("trials").textContent = "Error: " + err.message;
+        el("trialsContainer").innerHTML = `<section class="card" style="border-color:var(--bad-bd); background:var(--bad-bg); color:var(--bad-ink);"><strong>Request failed.</strong> ${esc(err.message)}</section>`;
       } finally {
-        clearInterval(tick);
-        $("runBtn").disabled = false;
+        clearInterval(timer);
+        el("runBtn").disabled = false;
       }
     };
 
-    $("resumeBtn").onclick = async () => {
+    el("resumeBtn").onclick = async () => {
       if (!activeThread) return;
-      $("resumeBtn").disabled = true;
+      el("resumeBtn").disabled = true;
+      const t0 = Date.now();
+      el("hitlStatus").textContent = "Resuming LangGraph checkpoint and rescoring... 0s";
+      const timer = setInterval(() => {
+        el("hitlStatus").textContent = `Resuming LangGraph checkpoint and rescoring... ${Math.floor((Date.now() - t0) / 1000)}s`;
+      }, 1000);
       try {
         const res = await fetch("/api/hitl/resume", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ thread_id: activeThread, approved: true, note: $("hitlNote").value }),
+          body: JSON.stringify({ thread_id: activeThread, approved: true, note: el("hitlNote").value }),
         });
         if (!res.ok) throw new Error(await res.text());
-        renderResults(await res.json());
+        const data = await res.json();
+        renderResults(data, (Date.now() - t0) / 1000);
+        el("hitlNote").value = "";
+      } catch (err) {
+        el("hitlStatus").textContent = `Error: ${err.message}`;
       } finally {
-        $("resumeBtn").disabled = false;
+        clearInterval(timer);
+        el("resumeBtn").disabled = false;
       }
     };
 
-    $("dlBtn").onclick = () => {
+    el("dlBtn").onclick = () => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([lastMd], { type: "text/markdown" }));
       a.download = "clinmatch_report.md";
