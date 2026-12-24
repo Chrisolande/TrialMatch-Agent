@@ -240,7 +240,7 @@ def serve_cmd(
     host: str = typer.Option("127.0.0.1", "--host", help="Bind host for the Web UI"),
     port: int = typer.Option(8000, "--port", help="Bind port for the Web UI"),
 ) -> None:
-    """Launch the ClinMatch FastAPI glass-box interactive Web UI."""
+    """Launch the TrialMatch FastAPI glass-box interactive Web UI."""
     import uvicorn
 
     configure_logging()

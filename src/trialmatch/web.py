@@ -1,4 +1,4 @@
-"""Minimal FastAPI glass-box demo UI for ClinMatch (live or offline, durable HITL)."""
+"""Minimal FastAPI glass-box demo UI for TrialMatch (live or offline, durable HITL)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from trialmatch.workflow import build_hitl_review_graph, run_matching_pipeline
 
 TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "index.html"
 CACHED_RESULTS_PATH = Path(__file__).resolve().parents[2] / "evals" / "vignettes" / "cached_results.json"
-DEFAULT_DB = os.getenv("CHECKPOINT_DB", "data/clinmatch_hitl.db")
+DEFAULT_DB = os.getenv("CHECKPOINT_DB", "data/trialmatch_hitl.db")
 
 # In-process registry mapping active thread_id -> (patient, trials, offline_mode) for resume calls.
 PENDING_CONTEXTS: dict[str, tuple[PatientProfile, list[TrialRecord], bool]] = {}
@@ -57,8 +57,8 @@ def load_cached_results() -> dict[str, dict[str, Any]]:
 
 
 def create_app(checkpoint_db: str | None = None) -> FastAPI:
-    """Create the ClinMatch FastAPI application."""
-    app = FastAPI(title="ClinMatch", version="2.0.0")
+    """Create the TrialMatch FastAPI application."""
+    app = FastAPI(title="TrialMatch", version="2.0.0")
     db_path = (checkpoint_db if checkpoint_db is not None else DEFAULT_DB).strip() or None
 
     @app.get("/", response_class=HTMLResponse)
@@ -73,7 +73,7 @@ def create_app(checkpoint_db: str | None = None) -> FastAPI:
         cfg = get_settings()
         return {
             "status": "ok",
-            "app": "ClinMatch",
+            "app": "TrialMatch",
             "llm_provider": cfg.llm_provider,
             "fast_model": cfg.fast_model,
             "reasoning_model": cfg.reasoning_model,

@@ -1,16 +1,16 @@
 services:
-  clinmatch:
+  trialmatch:
     build: .
     ports:
-      - "${CLINMATCH_PORT:-8080}:8000"
+      - "${TRIALMATCH_PORT:-8080}:8000"
     env_file:
       - path: .env
         required: false
     environment:
-      CHECKPOINT_DB: /app/data/clinmatch_hitl.db
+      CHECKPOINT_DB: /app/data/trialmatch_hitl.db
     volumes:
-      - clinmatch_data:/app/data
+      - trialmatch_data:/app/data
     restart: unless-stopped
 
 volumes:
-  clinmatch_data:
+  trialmatch_data:

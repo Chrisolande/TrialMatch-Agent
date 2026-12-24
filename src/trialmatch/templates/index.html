@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ClinMatch | Clinical Trial Evidence Board</title>
+  <title>TrialMatch | Clinical Trial Evidence Board</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
@@ -265,7 +265,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <h1>ClinMatch</h1>
+        <h1>TrialMatch</h1>
         <span>Evidence-backed clinical trial matching</span>
       </div>
       <div class="status-pills">
@@ -403,11 +403,11 @@
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
       el("themeBtn").textContent = theme === "dark" ? "Light" : "Dark";
-      try { localStorage.setItem("clinmatch-theme", theme); } catch { /* ignore */ }
+      try { localStorage.setItem("trialmatch-theme", theme); } catch { /* ignore */ }
     }
 
     const savedTheme = (() => {
-      try { return localStorage.getItem("clinmatch-theme"); } catch { return null; }
+      try { return localStorage.getItem("trialmatch-theme"); } catch { return null; }
     })();
     const preferredTheme = savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     applyTheme(preferredTheme);
@@ -682,7 +682,7 @@
     el("dlBtn").onclick = () => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([lastMd], { type: "text/markdown" }));
-      a.download = "clinmatch_report.md";
+      a.download = "trialmatch_report.md";
       a.click();
     };
 

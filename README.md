@@ -1,4 +1,4 @@
-# ClinMatch
+# TrialMatch-Agent
 
 [![CI](https://github.com/Chrisolande/TrialMatch-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Chrisolande/TrialMatch-Agent/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
@@ -64,7 +64,7 @@ flowchart TD
 ## Project Structure
 
 ```text
-ClinMatch/
+TrialMatch-Agent/
 ├── .github/workflows/ci.yml        # pytest --cov, ruff, mypy, bandit, evals
 ├── Dockerfile & docker-compose.yml # One-command containerized Web UI
 ├── evals/
@@ -137,7 +137,7 @@ uv run trialmatch serve --host 127.0.0.1 --port 8000
 uv run trialmatch match examples/sample_patient.json \
   --max-trials 10 \
   --hitl \
-  --checkpoint-db data/clinmatch_hitl.db \
+  --checkpoint-db data/trialmatch_hitl.db \
   --audit-out audit.json
 ```
 

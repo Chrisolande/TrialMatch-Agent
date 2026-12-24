@@ -15,11 +15,11 @@ def test_web_ui_health_and_presets(tmp_path: Path) -> None:
 
     home = client.get("/")
     assert home.status_code == 200
-    assert "ClinMatch" in home.text
+    assert "TrialMatch" in home.text
 
     health = client.get("/api/health")
     assert health.status_code == 200
-    assert health.json()["app"] == "ClinMatch"
+    assert health.json()["app"] == "TrialMatch"
 
     presets = client.get("/api/presets")
     assert presets.status_code == 200
