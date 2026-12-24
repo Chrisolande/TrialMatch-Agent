@@ -22,6 +22,7 @@ from trialmatch.privacy import redact_phi_text
 from trialmatch.workflow import build_hitl_review_graph, run_matching_pipeline
 
 TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "index.html"
+CACHED_RESULTS_PATH = Path(__file__).resolve().parents[2] / "evals" / "vignettes" / "cached_results.json"
 DEFAULT_DB = os.getenv("CHECKPOINT_DB", "data/clinmatch_hitl.db")
 
 # In-process registry mapping active thread_id -> (patient, trials, offline_mode) for resume calls.
@@ -48,6 +49,13 @@ def load_presets() -> list[dict[str, Any]]:
     return raw if isinstance(raw, list) else []
 
 
+def load_cached_results() -> dict[str, dict[str, Any]]:
+    if not CACHED_RESULTS_PATH.exists():
+        return {}
+    raw = json.loads(CACHED_RESULTS_PATH.read_text(encoding="utf-8"))
+    return raw if isinstance(raw, dict) else {}
+
+
 def create_app(checkpoint_db: str | None = None) -> FastAPI:
     """Create the ClinMatch FastAPI application."""
     app = FastAPI(title="ClinMatch", version="2.0.0")
@@ -55,7 +63,10 @@ def create_app(checkpoint_db: str | None = None) -> FastAPI:
 
     @app.get("/", response_class=HTMLResponse)
     async def index() -> HTMLResponse:
-        return HTMLResponse(TEMPLATE_PATH.read_text(encoding="utf-8"))
+        return HTMLResponse(
+            TEMPLATE_PATH.read_text(encoding="utf-8"),
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/api/health")
     async def health() -> dict[str, Any]:
@@ -81,6 +92,10 @@ def create_app(checkpoint_db: str | None = None) -> FastAPI:
         redaction = redact_phi_text(req.patient.clinical_note, use_presidio=False)
 
         if req.offline_demo:
+            if not req.custom_trials:
+                cached = load_cached_results().get(req.patient.primary_condition)
+                if cached is not None:
+                    return {**cached, "phi_redactions": {"backend": redaction.backend, "counts": redaction.redactions}}
             gw = LLMGateway(
                 settings=cfg.model_copy(update={"llm_provider": "ollama"}),
                 caller=deterministic_eval_caller(),

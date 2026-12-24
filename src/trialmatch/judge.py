@@ -42,7 +42,7 @@ class JudgeClaimOutput(BaseModel):
     criterion_text: str
     criterion_type: str = "inclusion"
     is_hard_exclusion: bool = False
-    status: CriterionStatus
+    status: CriterionStatus = "UNCERTAIN"
     patient_quote: str = ""
     protocol_quote: str = ""
     rationale: str = ""

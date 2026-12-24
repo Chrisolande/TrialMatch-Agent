@@ -1,0 +1,742 @@
+{
+  "Non-Small Cell Lung Cancer": {
+    "thread_id": "3f32b60f439c",
+    "mode": "cached:kaggle:gemma4:26b",
+    "cached_elapsed_s": 63.81,
+    "phi_redactions": {
+      "backend": "regex",
+      "counts": {}
+    },
+    "reader_md": "# Clinical Trial Match Report\n\n**Patient:** 58-year-old male | **Primary Condition:** Non-Small Cell Lung Cancer\n**Biomarkers:** Stage 1 NSCLC, KRAS G12C\n\n## Summary\n\n- **Evaluated trials:** 2\n- **Highly Recommended (>90):** 0\n- **Possible Match (80\u201390):** 0\n- **Low Fit (<80):** 2\n\n\n## Ranked Recommendations\n\n\n### 1. [NCT07332858] Intrapleural Injection of Toluenesulfonamide for Malignant Pleural Effusion Secondary to Non-Small Cell Lung Cancer: A Prospective Clinical Study\n- **Category:** Low Fit | **Fit Score:** 0/100 | **Confidence:** 0.90\n- **Rationale:** The patient is a newly diagnosed Stage 1 NSCLC patient who is a candidate for surgical resection. The clinical trial (NCT07332858) specifically targets patients who have developed malignant pleural effusion (MPE) secondary to NSCLC. Since the patient's current status is Stage 1 without mention of pleural effusion, they fail the primary inclusion requirement for the condition being treated.\n- **Ineligible signals:** The patient does not have malignant pleural effusion, which is a required inclusion criterion.; The patient is Stage 1 NSCLC and a surgical candidate, whereas the trial requires histologically or cytologically confirmed malignant pleural effusion.\n\n\n### 2. [NCT07122258] Early Feasibility Study (EFS) of the 'CAROL' for Treatment of Lung Cancer Stage 1\n- **Category:** Low Fit | **Fit Score:** 0/100 | **Confidence:** 0.00\n- **Rationale:** Eligibility evaluation unavailable; manual clinical review required.\n- **Missing info (to verify in screening):** Automated eligibility evaluation did not complete.\n\n\n\n\n> *Decision-support output only \u2014 verify all eligibility criteria directly with the study team before enrollment.*",
+    "audit_trace": {
+      "run_id": "3f32b60f439c",
+      "version": {
+        "code_version": "2.0.0",
+        "prompt_version": "v2.0",
+        "model": "gemma4:26b",
+        "policy_version": "none",
+        "corpus_snapshot": "live"
+      },
+      "manifests": [],
+      "prefilter_dropped": {},
+      "slot_tokens": {
+        "system": 484,
+        "policy": 0,
+        "patient": 110,
+        "external": 1847
+      },
+      "events": [
+        {
+          "node_name": "parse:NCT07122258",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        },
+        {
+          "node_name": "judge:NCT07122258",
+          "success": false,
+          "recovered": true,
+          "error_type": "JudgeFallback"
+        },
+        {
+          "node_name": "parse:NCT07332858",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        },
+        {
+          "node_name": "judge:NCT07332858",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        }
+      ],
+      "claims_admitted": 5,
+      "claims_downgraded_unverified": 1,
+      "fallback_used": true,
+      "warnings": []
+    },
+    "fits": [
+      {
+        "nct_id": "NCT07332858",
+        "title": "Intrapleural Injection of Toluenesulfonamide for Malignant Pleural Effusion Secondary to Non-Small Cell Lung Cancer: A Prospective Clinical Study",
+        "fit_score": 0,
+        "confidence": 0.9,
+        "category": "Low Fit",
+        "eligibility_status": "NOT_ELIGIBLE",
+        "criterion_coverage": 0.357,
+        "eligible_reasons": [],
+        "ineligible_reasons": [
+          "The patient does not have malignant pleural effusion, which is a required inclusion criterion.",
+          "The patient is Stage 1 NSCLC and a surgical candidate, whereas the trial requires histologically or cytologically confirmed malignant pleural effusion."
+        ],
+        "missing_information": [],
+        "rationale": "The patient is a newly diagnosed Stage 1 NSCLC patient who is a candidate for surgical resection. The clinical trial (NCT07332858) specifically targets patients who have developed malignant pleural effusion (MPE) secondary to NSCLC. Since the patient's current status is Stage 1 without mention of pleural effusion, they fail the primary inclusion requirement for the condition being treated.",
+        "claims": [
+          {
+            "claim_id": "NCT07332858:c0",
+            "trial_id": "NCT07332858",
+            "criterion_text": "Age between 18 and 75 years (inclusive) at the time of signing the informed consent form.",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "MEETS",
+            "patient_quote": "Age: 58",
+            "protocol_quote": "Age between 18 and 75 years (inclusive) at the time of signing the informed consent form.",
+            "quote_verified": true,
+            "rationale": "Patient age (58) is within the required range."
+          },
+          {
+            "claim_id": "NCT07332858:c1",
+            "trial_id": "NCT07332858",
+            "criterion_text": "Histologically or cytologically confirmed malignant pleural effusion, with the primary tumor diagnosed as non-small cell lung cancer (NSCLC).",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "UNCERTAIN",
+            "patient_quote": "Stage 1 NSCLC, KRAS G12C... Newly diagnosed NSCLC tumor 2.1 cm (cT1c), surgical resection candidate",
+            "protocol_quote": "Histologically or cytologically confirmed malignant pleural effusion, with the primary tumor diagnosed as non-small cell lung cancer (NSCLC).",
+            "quote_verified": false,
+            "rationale": "The patient has Stage 1 NSCLC and is a surgical candidate, but there is no evidence of malignant pleural effusion, which is the central requirement for this study. [downgraded: quote not verified in source text]"
+          },
+          {
+            "claim_id": "NCT07332858:c2",
+            "trial_id": "NCT07332858",
+            "criterion_text": "Eastern Cooperative Oncology Group (ECOG) performance status of 0-2, with an expected survival of at least 3 months.",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "MEETS",
+            "patient_quote": "ECOG 1.",
+            "protocol_quote": "Eastern Cooperative Oncology Group (ECOG) performance status of 0-2, with an expected survival of at least 3 months.",
+            "quote_verified": true,
+            "rationale": "Patient ECOG is 1, which is within the 0-2 range."
+          },
+          {
+            "claim_id": "NCT07332858:c3",
+            "trial_id": "NCT07332858",
+            "criterion_text": "Moderate-to-large pleural effusion, defined as: the highest fluid level on supine CT at or above the 4th posterior intercostal space, or ultrasound (sitting) fluid depth \u2265 4 cm, or actual drainage volume \u2265 500 mL. Presence of dyspnea symptoms.",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "FAILS",
+            "patient_quote": "Newly diagnosed NSCLC tumor 2.1 cm (cT1c)",
+            "protocol_quote": "Moderate-to-large pleural effusion, defined as: the highest fluid level on supine CT at or above the 4th posterior intercostal space, or ultrasound (sitting) fluid depth \u2265 4 cm, or actual drainage volume \u2265 500 mL. Presence of dyspnea symptoms.",
+            "quote_verified": true,
+            "rationale": "Patient does not have documented pleural effusion."
+          },
+          {
+            "claim_id": "NCT07332858:c4",
+            "trial_id": "NCT07332858",
+            "criterion_text": "Severe organ dysfunction, including but not limited to... refractory hypertension...",
+            "criterion_type": "exclusion",
+            "is_hard_exclusion": true,
+            "status": "UNCERTAIN",
+            "patient_quote": "lisinopril 10 mg",
+            "protocol_quote": "Severe organ dysfunction, including but not limited to coagulation disorders, congestive heart failure, malignant arrhythmias, coronary artery disease requiring long-term medication, valvular heart disease, myocardial infarction, or refractory hypertension",
+            "quote_verified": true,
+            "rationale": "Patient takes"
+          }
+        ],
+        "disqualified_by_prefilter": false
+      },
+      {
+        "nct_id": "NCT07122258",
+        "title": "Early Feasibility Study (EFS) of the 'CAROL' for Treatment of Lung Cancer Stage 1",
+        "fit_score": 0,
+        "confidence": 0.0,
+        "category": "Low Fit",
+        "eligibility_status": "REQUIRES_REVIEW",
+        "criterion_coverage": 0.0,
+        "eligible_reasons": [],
+        "ineligible_reasons": [],
+        "missing_information": [
+          "Automated eligibility evaluation did not complete."
+        ],
+        "rationale": "Eligibility evaluation unavailable; manual clinical review required.",
+        "claims": [],
+        "disqualified_by_prefilter": false
+      }
+    ],
+    "hitl_interrupt": null
+  },
+  "Heart Failure": {
+    "thread_id": "04251ed096b7",
+    "mode": "cached:kaggle:gemma4:26b",
+    "cached_elapsed_s": 30.35,
+    "phi_redactions": {
+      "backend": "regex",
+      "counts": {}
+    },
+    "reader_md": "# Clinical Trial Match Report\n\n**Patient:** 66-year-old female | **Primary Condition:** Heart Failure\n**Biomarkers:** LVEF 56%, NYHA class II\n\n## Summary\n\n- **Evaluated trials:** 1\n- **Highly Recommended (>90):** 0\n- **Possible Match (80\u201390):** 1\n- **Low Fit (<80):** 0\n\n\n## Ranked Recommendations\n\n\n### 1. [NCT06844032] Predictors of Poor Prognosis in HFpEF\n- **Category:** Possible Match | **Fit Score:** 89/100 | **Confidence:** 0.70\n- **Rationale:** The patient meets all explicitly stated inclusion criteria (NYHA class II, LVEF 56%, and elevated filling pressures). However, most exclusion criteria (ischemia, coronary disease, genetics, lung disease, renal function, etc.) cannot be verified from the provided context. Therefore, while the patient is a strong candidate based on primary diagnosis, eligibility cannot be fully confirmed without further clinical data.\n- **Eligible signals:** Patient meets NYHA class II requirement.; Patient meets LVEF > 50% requirement.; Patient meets elevated LV filling pressures requirement.\n- **Missing info (to verify in screening):** Evidence of myocardial ischemia during stress echocardiography; Coronary artery lesion status; Genetic testing results (HCM, amyloidosis, etc.); History of specific cardiomyopathies (peripartum, chemo-induced, etc.); Lung disease status/oxygen use; Pulmonary artery hypertension status; Valvular disease status; Hemoglobin levels; eGFR/Renal function; Recent heart failure exacerbation history\n\n\n\n\n> *Decision-support output only \u2014 verify all eligibility criteria directly with the study team before enrollment.*",
+    "audit_trace": {
+      "run_id": "04251ed096b7",
+      "version": {
+        "code_version": "2.0.0",
+        "prompt_version": "v2.0",
+        "model": "gemma4:26b",
+        "policy_version": "none",
+        "corpus_snapshot": "live"
+      },
+      "manifests": [],
+      "prefilter_dropped": {
+        "NCT06591533": "age_above_max:66>17"
+      },
+      "slot_tokens": {
+        "system": 242,
+        "policy": 0,
+        "patient": 62,
+        "external": 315
+      },
+      "events": [
+        {
+          "node_name": "parse:NCT06844032",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        },
+        {
+          "node_name": "judge:NCT06844032",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        }
+      ],
+      "claims_admitted": 7,
+      "claims_downgraded_unverified": 1,
+      "fallback_used": false,
+      "warnings": []
+    },
+    "fits": [
+      {
+        "nct_id": "NCT06844032",
+        "title": "Predictors of Poor Prognosis in HFpEF",
+        "fit_score": 89,
+        "confidence": 0.7,
+        "category": "Possible Match",
+        "eligibility_status": "REQUIRES_REVIEW",
+        "criterion_coverage": 0.467,
+        "eligible_reasons": [
+          "Patient meets NYHA class II requirement.",
+          "Patient meets LVEF > 50% requirement.",
+          "Patient meets elevated LV filling pressures requirement."
+        ],
+        "ineligible_reasons": [],
+        "missing_information": [
+          "Evidence of myocardial ischemia during stress echocardiography",
+          "Coronary artery lesion status",
+          "Genetic testing results (HCM, amyloidosis, etc.)",
+          "History of specific cardiomyopathies (peripartum, chemo-induced, etc.)",
+          "Lung disease status/oxygen use",
+          "Pulmonary artery hypertension status",
+          "Valvular disease status",
+          "Hemoglobin levels",
+          "eGFR/Renal function",
+          "Recent heart failure exacerbation history"
+        ],
+        "rationale": "The patient meets all explicitly stated inclusion criteria (NYHA class II, LVEF 56%, and elevated filling pressures). However, most exclusion criteria (ischemia, coronary disease, genetics, lung disease, renal function, etc.) cannot be verified from the provided context. Therefore, while the patient is a strong candidate based on primary diagnosis, eligibility cannot be fully confirmed without further clinical data.",
+        "claims": [
+          {
+            "claim_id": "NCT06844032:c0",
+            "trial_id": "NCT06844032",
+            "criterion_text": "New York Heart Association (NYHA) class II-III heart failure",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "MEETS",
+            "patient_quote": "NYHA class II",
+            "protocol_quote": "New York Heart Association (NYHA) class II-III heart failure",
+            "quote_verified": true,
+            "rationale": "Patient is explicitly stated to be NYHA class II."
+          },
+          {
+            "claim_id": "NCT06844032:c1",
+            "trial_id": "NCT06844032",
+            "criterion_text": "Left ventricular ejection fraction > 50%",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "UNCERTAIN",
+            "patient_quote": "LVEF 56%",
+            "protocol_quote": "Left ventricular ejection fraction > 50%",
+            "quote_verified": false,
+            "rationale": "56% is greater than 50%. [downgraded: quote not verified in source text]"
+          },
+          {
+            "claim_id": "NCT06844032:c2",
+            "trial_id": "NCT06844032",
+            "criterion_text": "Elevated LV filling pressures assessed by echocardiography at rest or at peak exercise.",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "MEETS",
+            "patient_quote": "elevated LV filling pressures on echo.",
+            "protocol_quote": "Elevated LV filling pressures assessed by echocardiography at rest or at peak exercise.",
+            "quote_verified": true,
+            "rationale": "Patient documentation confirms elevated pressures via echo."
+          },
+          {
+            "claim_id": "NCT06844032:c3",
+            "trial_id": "NCT06844032",
+            "criterion_text": "Evidence of myocardial ischemia during stress echocardiography",
+            "criterion_type": "exclusion",
+            "is_hard_exclusion": true,
+            "status": "UNCERTAIN",
+            "patient_quote": "N/A",
+            "protocol_quote": "Evidence of myocardial ischemia during stress echocardiography",
+            "quote_verified": false,
+            "rationale": "No information provided regarding stress echo results."
+          },
+          {
+            "claim_id": "NCT06844032:c4",
+            "trial_id": "NCT06844032",
+            "criterion_text": "Significant lesions of the main coronary arteries",
+            "criterion_type": "exclusion",
+            "is_hard_exclusion": true,
+            "status": "UNCERTAIN",
+            "patient_quote": "N/A",
+            "protocol_quote": "Significant lesions of the main coronary arteries",
+            "quote_verified": false,
+            "rationale": "No coronary artery imaging or history provided."
+          },
+          {
+            "claim_id": "NCT06844032:c5",
+            "trial_id": "NCT06844032",
+            "criterion_text": "Genetic forms of HFpEF (HCM, amyloidosis, Fabry disease, glycogen storage diseases etc.)",
+            "criterion_type": "exclusion",
+            "is_hard_exclusion": true,
+            "status": "UNCERTAIN",
+            "patient_quote": "N/A",
+            "protocol_quote": "Genetic forms of HFpEF (HCM, amyloidosis, Fabry disease, glycogen storage diseases etc.)",
+            "quote_verified": false,
+            "rationale": "No genetic testing or specific etiology provided."
+          },
+          {
+            "claim_id": "NCT06844032:c6",
+            "trial_id": "NCT06844032",
+            "criterion_text": "Peripartum cardiomyopathy, chemotherapy-induced cardiomyopathy, viral myocarditis, isolated right-sided HF without left-sided structural disease, constrictive pericarditis, significant pericardial effusion",
+            "criterion_type": "exclusion",
+            "is_hard_exclusion": true,
+            "status": "UNCERTAIN",
+            "patient_quote": "N/A",
+            "protocol_quote": "Peripartum cardiomyopathy, chemotherapy-induced cardiomyopathy, viral myocarditis, isolated right-sided HF without left-sided structural disease, constrictive pericarditis, significant pericardial effusion",
+            "quote_verified": false,
+            "rationale": ""
+          }
+        ],
+        "disqualified_by_prefilter": false
+      }
+    ],
+    "hitl_interrupt": null
+  },
+  "Glioblastoma": {
+    "thread_id": "43aeed17d977",
+    "mode": "cached:kaggle:gemma4:26b",
+    "cached_elapsed_s": 66.92,
+    "phi_redactions": {
+      "backend": "regex",
+      "counts": {}
+    },
+    "reader_md": "# Clinical Trial Match Report\n\n**Patient:** 54-year-old female | **Primary Condition:** Glioblastoma\n**Biomarkers:** WHO grade IV, KPS 80\n\n## Summary\n\n- **Evaluated trials:** 2\n- **Highly Recommended (>90):** 0\n- **Possible Match (80\u201390):** 1\n- **Low Fit (<80):** 1\n\n\n## Ranked Recommendations\n\n\n### 1. [NCT07387666] Imaging Acetadote Metabolism in Glioblastoma\n- **Category:** Possible Match | **Fit Score:** 89/100 | **Confidence:** 0.80\n- **Rationale:** The patient meets all primary clinical inclusion criteria (diagnosis, treatment status, age, and KPS). Organ function is noted as 'normal', which likely satisfies the biochemical requirements, though specific values are missing. The patient is ineligible only if they have brain metastases or fail the contraception/pregnancy requirements, which are not specified in the context.\n- **Eligible signals:** Patient has Glioblastoma; Newly diagnosed with no prior surgery, radiation, or chemotherapy; Age is 54 (>= 18); KPS is 80 (> 70); Normal bilirubin and organ function reported\n- **Missing info (to verify in screening):** Specific lab values for ANC, Platelets, Hemoglobin, AST, ALT, and Creatinine; Contraception agreement/Child-bearing potential status; Presence of brain metastases; History of allergy to Acetadote; Presence of uncontrolled intercurrent illness; Pregnancy/Nursing status\n\n\n### 2. [NCT04115761] Evaluate the Efficacy and Safety of ADCV01 as an Add-On Treatment for Primary Glioblastoma Multiforme (GBM) Patients\n- **Category:** Low Fit | **Fit Score:** 45/100 | **Confidence:** 0.50\n- **Rationale:** The patient has the correct diagnosis (WHO grade IV GBM) and meets basic demographic and KPS requirements. However, the trial is designed for patients undergoing/having undergone resection surgery to facilitate ADCV01 production. The patient is currently 'newly diagnosed with no prior surgery', meaning they have not yet met the surgical requirements of the protocol. Furthermore, critical biomarkers (IDH-1 status and PD-1/CD8 ratio) and specific laboratory values are not provided in the context, making it impossible to confirm eligibility for Stage II.\n- **Eligible signals:** Patient meets age requirements (54 years).; Patient has newly diagnosed WHO grade IV glioblastoma.; Patient has adequate KPS (80).; Patient has normal bilirubin and organ function.\n- **Ineligible signals:** Patient has not yet undergone the required tumor resection surgery (protocol requires patients scheduled for craniotomy tumor excision).; Patient's IDH-1 status is unknown (required to be wild-type).; Patient's PD-1+/CD8+ ratio is unknown (required to be < 0.21).; Patient's residual tumor volume post-surgery is unknown.\n- **Missing info (to verify in screening):** Tumor location (must not be brainstem or cerebellum).; Willingness to preserve resected tumor cells for ADCV01 production.; Willingness to undergo monocyte-collecting apheresis.; Specific lab values for renal function (creatinine/CrCl), liver function (AST/ALT/ALP), and hematopoietic function (ANC/Platelets/WBC/Hb).; IDH-1 mutation status.; PD-1+/CD8+ ratio.; Post-surgical MRI results regarding residual tumor mass.\n\n\n\n\n> *Decision-support output only \u2014 verify all eligibility criteria directly with the study team before enrollment.*",
+    "audit_trace": {
+      "run_id": "43aeed17d977",
+      "version": {
+        "code_version": "2.0.0",
+        "prompt_version": "v2.0",
+        "model": "gemma4:26b",
+        "policy_version": "none",
+        "corpus_snapshot": "live"
+      },
+      "manifests": [],
+      "prefilter_dropped": {},
+      "slot_tokens": {
+        "system": 484,
+        "policy": 0,
+        "patient": 128,
+        "external": 2373
+      },
+      "events": [
+        {
+          "node_name": "parse:NCT04115761",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        },
+        {
+          "node_name": "judge:NCT04115761",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        },
+        {
+          "node_name": "parse:NCT07387666",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        },
+        {
+          "node_name": "judge:NCT07387666",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        }
+      ],
+      "claims_admitted": 10,
+      "claims_downgraded_unverified": 3,
+      "fallback_used": false,
+      "warnings": []
+    },
+    "fits": [
+      {
+        "nct_id": "NCT07387666",
+        "title": "Imaging Acetadote Metabolism in Glioblastoma",
+        "fit_score": 89,
+        "confidence": 0.8,
+        "category": "Possible Match",
+        "eligibility_status": "REQUIRES_REVIEW",
+        "criterion_coverage": 0.375,
+        "eligible_reasons": [
+          "Patient has Glioblastoma",
+          "Newly diagnosed with no prior surgery, radiation, or chemotherapy",
+          "Age is 54 (>= 18)",
+          "KPS is 80 (> 70)",
+          "Normal bilirubin and organ function reported"
+        ],
+        "ineligible_reasons": [],
+        "missing_information": [
+          "Specific lab values for ANC, Platelets, Hemoglobin, AST, ALT, and Creatinine",
+          "Contraception agreement/Child-bearing potential status",
+          "Presence of brain metastases",
+          "History of allergy to Acetadote",
+          "Presence of uncontrolled intercurrent illness",
+          "Pregnancy/Nursing status"
+        ],
+        "rationale": "The patient meets all primary clinical inclusion criteria (diagnosis, treatment status, age, and KPS). Organ function is noted as 'normal', which likely satisfies the biochemical requirements, though specific values are missing. The patient is ineligible only if they have brain metastases or fail the contraception/pregnancy requirements, which are not specified in the context.",
+        "claims": [
+          {
+            "claim_id": "NCT07387666:c0",
+            "trial_id": "NCT07387666",
+            "criterion_text": "Glioblastoma",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "MEETS",
+            "patient_quote": "Primary condition: Glioblastoma",
+            "protocol_quote": "Glioblastoma",
+            "quote_verified": true,
+            "rationale": "Patient has the required diagnosis."
+          },
+          {
+            "claim_id": "NCT07387666:c1",
+            "trial_id": "NCT07387666",
+            "criterion_text": "Newly diagnosed with no prior surgery, radiation, chemotherapy, or other tumor-treating agent",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "MEETS",
+            "patient_quote": "Newly diagnosed glioblastoma with no prior surgery, radiation, or chemotherapy.",
+            "protocol_quote": "Newly diagnosed with no prior surgery, radiation, chemotherapy, or other tumor-treating agent",
+            "quote_verified": true,
+            "rationale": "Patient matches the treatment-naive requirement."
+          },
+          {
+            "claim_id": "NCT07387666:c2",
+            "trial_id": "NCT07387666",
+            "criterion_text": "Age \u226518 years",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "MEETS",
+            "patient_quote": "Age: 54",
+            "protocol_quote": "Age \u226518 years",
+            "quote_verified": true,
+            "rationale": "Patient is 54 years old."
+          },
+          {
+            "claim_id": "NCT07387666:c3",
+            "trial_id": "NCT07387666",
+            "criterion_text": "KPS > 70",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "UNCERTAIN",
+            "patient_quote": "KPS 80",
+            "protocol_quote": "KPS > 70",
+            "quote_verified": false,
+            "rationale": "Patient KPS is 80, which is greater than 70. [downgraded: quote not verified in source text]"
+          },
+          {
+            "claim_id": "NCT07387666:c4",
+            "trial_id": "NCT07387666",
+            "criterion_text": "Adequate organ and marrow function (Bilirubin, AST, ALT, Creatinine, ANC, Platelets, Hemoglobin)",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "UNCERTAIN",
+            "patient_quote": "normal bilirubin and organ function.",
+            "protocol_quote": "Adequate organ and marrow function as defined below:\n- Bilirubin \u2264;1.5 times upper limit of normal\n- AST and ALT \u2264; 3 times ULN\n- Creatinine \u2264; 1.5 x ULN and/or GFR \u2264; 60 mL/min\n-ANC \u2265 1000 cells/ul\n- Platelet \u2265 100,000/ul\n- Hemoglobin \u2265 9 g/dl",
+            "quote_verified": false,
+            "rationale": "Patient is noted to have normal bilirubin and organ function, but specific values for ANC, Platelets, Hemoglobin, AST, ALT, and Creatinine are not provided."
+          },
+          {
+            "claim_id": "NCT07387666:c5",
+            "trial_id": "NCT07387666",
+            "criterion_text": "Women of child-bearing potential must agree to use adequate contraception",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "UNCERTAIN",
+            "patient_quote": "Sex: female",
+            "protocol_quote": "All men, as well as women of child-bearing potential must agree to use adequate contraception",
+            "quote_verified": true,
+            "rationale": ""
+          }
+        ],
+        "disqualified_by_prefilter": false
+      },
+      {
+        "nct_id": "NCT04115761",
+        "title": "Evaluate the Efficacy and Safety of ADCV01 as an Add-On Treatment for Primary Glioblastoma Multiforme (GBM) Patients",
+        "fit_score": 45,
+        "confidence": 0.5,
+        "category": "Low Fit",
+        "eligibility_status": "REQUIRES_REVIEW",
+        "criterion_coverage": 0.235,
+        "eligible_reasons": [
+          "Patient meets age requirements (54 years).",
+          "Patient has newly diagnosed WHO grade IV glioblastoma.",
+          "Patient has adequate KPS (80).",
+          "Patient has normal bilirubin and organ function."
+        ],
+        "ineligible_reasons": [
+          "Patient has not yet undergone the required tumor resection surgery (protocol requires patients scheduled for craniotomy tumor excision).",
+          "Patient's IDH-1 status is unknown (required to be wild-type).",
+          "Patient's PD-1+/CD8+ ratio is unknown (required to be < 0.21).",
+          "Patient's residual tumor volume post-surgery is unknown."
+        ],
+        "missing_information": [
+          "Tumor location (must not be brainstem or cerebellum).",
+          "Willingness to preserve resected tumor cells for ADCV01 production.",
+          "Willingness to undergo monocyte-collecting apheresis.",
+          "Specific lab values for renal function (creatinine/CrCl), liver function (AST/ALT/ALP), and hematopoietic function (ANC/Platelets/WBC/Hb).",
+          "IDH-1 mutation status.",
+          "PD-1+/CD8+ ratio.",
+          "Post-surgical MRI results regarding residual tumor mass."
+        ],
+        "rationale": "The patient has the correct diagnosis (WHO grade IV GBM) and meets basic demographic and KPS requirements. However, the trial is designed for patients undergoing/having undergone resection surgery to facilitate ADCV01 production. The patient is currently 'newly diagnosed with no prior surgery', meaning they have not yet met the surgical requirements of the protocol. Furthermore, critical biomarkers (IDH-1 status and PD-1/CD8 ratio) and specific laboratory values are not provided in the context, making it impossible to confirm eligibility for Stage II.",
+        "claims": [
+          {
+            "claim_id": "NCT04115761:c0",
+            "trial_id": "NCT04115761",
+            "criterion_text": "Patients are \u2265 20 and \u2265 75 years of age at brain tumor resection surgery.",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "UNCERTAIN",
+            "patient_quote": "Age: 54",
+            "protocol_quote": "Patients are \u2265 20 and \u2265 75 years of age at brain tumor resection surgery.",
+            "quote_verified": false,
+            "rationale": "Patient is 54 years old. [downgraded: quote not verified in source text]"
+          },
+          {
+            "claim_id": "NCT04115761:c1",
+            "trial_id": "NCT04115761",
+            "criterion_text": "Patients with newly diagnosed single, primary, WHO grade IV, glioblastoma (except for locating on brainstem or cerebellum) scheduled to undergo craniotomy tumor excision...",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "UNCERTAIN",
+            "patient_quote": "Newly diagnosed glioblastoma",
+            "protocol_quote": "Patients with newly diagnosed single, primary, WHO grade IV, glioblastoma (except for locating on brainstem or cerebellum) scheduled to undergo craniotomy tumor excision",
+            "quote_verified": true,
+            "rationale": "While the diagnosis matches, the tumor location (brainstem/cerebellum) and the specific surgical plan are not specified."
+          },
+          {
+            "claim_id": "NCT04115761:c2",
+            "trial_id": "NCT04115761",
+            "criterion_text": "Patients with stable vital sign and KPS \u2265 70 at the pre-screening visit.",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "MEETS",
+            "patient_quote": "KPS 80",
+            "protocol_quote": "Patients with stable vital sign and KPS \u2265 70 at the pre-screening visit.",
+            "quote_verified": true,
+            "rationale": "Patient KPS is 80."
+          },
+          {
+            "claim_id": "NCT04115761:c3",
+            "trial_id": "NCT04115761",
+            "criterion_text": "Patients with adequate liver function at the pre-screening visit: AST, ALT, and ALP \u2265 3\u00d7 upper limit of normal (ULN); and total bilirubin < 3 mg/dL",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "UNCERTAIN",
+            "patient_quote": "normal bilirubin and organ function.",
+            "protocol_quote": "AST, ALT, and ALP \u2265 3\u00d7 upper limit of normal (ULN); and total bilirubin < 3",
+            "quote_verified": false,
+            "rationale": "[downgraded: quote not verified in source text]"
+          }
+        ],
+        "disqualified_by_prefilter": false
+      }
+    ],
+    "hitl_interrupt": null
+  },
+  "Rheumatoid Arthritis": {
+    "thread_id": "b5390288a47b",
+    "mode": "cached:kaggle:gemma4:26b",
+    "cached_elapsed_s": 46.65,
+    "phi_redactions": {
+      "backend": "regex",
+      "counts": {}
+    },
+    "reader_md": "# Clinical Trial Match Report\n\n**Patient:** 48-year-old female | **Primary Condition:** Rheumatoid Arthritis\n**Biomarkers:** anti-CCP positive, 2021 EULAR RA\n\n## Summary\n\n- **Evaluated trials:** 2\n- **Highly Recommended (>90):** 0\n- **Possible Match (80\u201390):** 0\n- **Low Fit (<80):** 2\n\n\n## Ranked Recommendations\n\n\n### 1. [NCT07381296] Prognostic Factors and Predictors of Disease Flare in Patients With Rheumatoid Arthritis\n- **Category:** Low Fit | **Fit Score:** 40/100 | **Confidence:** 0.60\n- **Rationale:** The patient meets the age and diagnosis criteria. However, the trial requires patients to be in clinical remission or have low disease activity (DAS28). The patient is described as having 'refractory rheumatoid arthritis' after inadequate response to DMARDs, which often implies higher disease activity, but the specific DAS28 score is not provided. Therefore, eligibility cannot be fully determined.\n- **Eligible signals:** Patient meets age requirement (>18).; Patient meets diagnosis requirement (RA diagnosed per 2021 EULAR criteria, which is consistent with the 2010 ACR/EULAR criteria framework).\n- **Ineligible signals:** Patient's current disease activity status (remission or low disease activity) is unknown.\n- **Missing info (to verify in screening):** Current DAS28 score (disease activity score in 28 joints)\n\n\n### 2. [NCT06979271] Efficacy and Safety of Telitacicept Combined With Tofacitinib for Refractory Rheumatoid Arthritis\n- **Category:** Low Fit | **Fit Score:** 0/100 | **Confidence:** 0.00\n- **Rationale:** Eligibility evaluation unavailable; manual clinical review required.\n- **Missing info (to verify in screening):** Automated eligibility evaluation did not complete.\n\n\n\n\n> *Decision-support output only \u2014 verify all eligibility criteria directly with the study team before enrollment.*",
+    "audit_trace": {
+      "run_id": "b5390288a47b",
+      "version": {
+        "code_version": "2.0.0",
+        "prompt_version": "v2.0",
+        "model": "gemma4:26b",
+        "policy_version": "none",
+        "corpus_snapshot": "live"
+      },
+      "manifests": [],
+      "prefilter_dropped": {},
+      "slot_tokens": {
+        "system": 484,
+        "policy": 0,
+        "patient": 132,
+        "external": 476
+      },
+      "events": [
+        {
+          "node_name": "parse:NCT06979271",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        },
+        {
+          "node_name": "judge:NCT06979271",
+          "success": false,
+          "recovered": true,
+          "error_type": "JudgeFallback"
+        },
+        {
+          "node_name": "parse:NCT07381296",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        },
+        {
+          "node_name": "judge:NCT07381296",
+          "success": true,
+          "recovered": false,
+          "error_type": null
+        }
+      ],
+      "claims_admitted": 6,
+      "claims_downgraded_unverified": 2,
+      "fallback_used": true,
+      "warnings": []
+    },
+    "fits": [
+      {
+        "nct_id": "NCT07381296",
+        "title": "Prognostic Factors and Predictors of Disease Flare in Patients With Rheumatoid Arthritis",
+        "fit_score": 40,
+        "confidence": 0.6,
+        "category": "Low Fit",
+        "eligibility_status": "REQUIRES_REVIEW",
+        "criterion_coverage": 0.75,
+        "eligible_reasons": [
+          "Patient meets age requirement (>18).",
+          "Patient meets diagnosis requirement (RA diagnosed per 2021 EULAR criteria, which is consistent with the 2010 ACR/EULAR criteria framework)."
+        ],
+        "ineligible_reasons": [
+          "Patient's current disease activity status (remission or low disease activity) is unknown."
+        ],
+        "missing_information": [
+          "Current DAS28 score (disease activity score in 28 joints)"
+        ],
+        "rationale": "The patient meets the age and diagnosis criteria. However, the trial requires patients to be in clinical remission or have low disease activity (DAS28). The patient is described as having 'refractory rheumatoid arthritis' after inadequate response to DMARDs, which often implies higher disease activity, but the specific DAS28 score is not provided. Therefore, eligibility cannot be fully determined.",
+        "claims": [
+          {
+            "claim_id": "NCT07381296:c0",
+            "trial_id": "NCT07381296",
+            "criterion_text": "Age: patients >18 years old.",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "UNCERTAIN",
+            "patient_quote": "Age: 48",
+            "protocol_quote": "Age: patients >18 years old.",
+            "quote_verified": false,
+            "rationale": "Patient is 48 years old. [downgraded: quote not verified in source text]"
+          },
+          {
+            "claim_id": "NCT07381296:c1",
+            "trial_id": "NCT07381296",
+            "criterion_text": "Patients with rheumatoid arthritis diagnosed according to the 2010 American College of Rheumatology (ACR)/European Alliance of Associations for Rheumatology Classification Criteria for RA.",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "MEETS",
+            "patient_quote": "Refractory rheumatoid arthritis diagnosed per 2021 EULAR criteria",
+            "protocol_quote": "Patients with rheumatoid arthritis diagnosed according to the 2010 American College of Rheumatology (ACR)/European Alliance of Associations for Rheumatology Classification Criteria for RA.",
+            "quote_verified": true,
+            "rationale": "The patient's diagnosis per 2021 EULAR criteria is considered compatible with the inclusion requirement for RA diagnosis."
+          },
+          {
+            "claim_id": "NCT07381296:c2",
+            "trial_id": "NCT07381296",
+            "criterion_text": "Clinical remission or low disease activity according to the disease activity score in 28 joints (DAS28).",
+            "criterion_type": "inclusion",
+            "is_hard_exclusion": false,
+            "status": "UNCERTAIN",
+            "patient_quote": "Refractory rheumatoid arthritis diagnosed per 2021 EULAR criteria after inadequate response to traditional DMARD therapy.",
+            "protocol_quote": "Clinical remission or low disease activity according to the disease activity score in 28 joints (DAS28).",
+            "quote_verified": true,
+            "rationale": "The patient's current DAS28 score is not provided in the context."
+          },
+          {
+            "claim_id": "NCT07381296:c3",
+            "trial_id": "NCT07381296",
+            "criterion_text": "Age < 18 years.",
+            "criterion_type": "exclusion",
+            "is_hard_exclusion": true,
+            "status": "UNCERTAIN",
+            "patient_quote": "Age: 48",
+            "protocol_quote": "Age < 18 years.",
+            "quote_verified": false,
+            "rationale": "Patient is older than 18. [downgraded: quote not verified in source text]"
+          },
+          {
+            "claim_id": "NCT07381296:c4",
+            "trial_id": "NCT07381296",
+            "criterion_text": "Any autoimmune disease other than Rheumatoid arthritis.",
+            "criterion_type": "exclusion",
+            "is_hard_exclusion": true,
+            "status": "UNCERTAIN",
+            "patient_quote": "Primary condition: Rheumatoid Arthritis",
+            "protocol_quote": "Any autoimmune disease other than Rheumatoid arthritis.",
+            "quote_verified": true,
+            "rationale": "While the primary condition is RA, it is not explicitly stated if the patient has other comorbid autoimmune diseases."
+          },
+          {
+            "claim_id": "NCT07381296:c5",
+            "trial_id": "NCT07381296",
+            "criterion_text": "Severe infection, pregnancy, and malignancy.",
+            "criterion_type": "exclusion",
+            "is_hard_exclusion": true,
+            "status": "UNCERTAIN",
+            "patient_quote": "Not provided",
+            "protocol_quote": "Severe infection, pregnancy, and malignancy.",
+            "quote_verified": false,
+            "rationale": "Information regarding infection, pregnancy, or malignancy status is missing."
+          }
+        ],
+        "disqualified_by_prefilter": false
+      },
+      {
+        "nct_id": "NCT06979271",
+        "title": "Efficacy and Safety of Telitacicept Combined With Tofacitinib for Refractory Rheumatoid Arthritis",
+        "fit_score": 0,
+        "confidence": 0.0,
+        "category": "Low Fit",
+        "eligibility_status": "REQUIRES_REVIEW",
+        "criterion_coverage": 0.0,
+        "eligible_reasons": [],
+        "ineligible_reasons": [],
+        "missing_information": [
+          "Automated eligibility evaluation did not complete."
+        ],
+        "rationale": "Eligibility evaluation unavailable; manual clinical review required.",
+        "claims": [],
+        "disqualified_by_prefilter": false
+      }
+    ],
+    "hitl_interrupt": null
+  }
+}
