@@ -22,7 +22,7 @@ from trialmatch.models import ProvenanceTrust, SourceManifest, TrialRecord
 
 mcp = FastMCP("trialmatch")
 
-_DOSE_RE = re.compile(
+DOSE_RE = re.compile(
     r"^\s*\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|l|iu|u|meq|mmol|%|puff(?:s)?|tablet(?:s)?|cap(?:sule)?(?:s)?)"
     r"(?:\s*/\s*(?:\d+(?:\.\d+)?\s*)?(?:ml|l|day|dose|kg|hr|h))?"
     r"(?:\s+(?:once|twice|daily|qd|bid|tid|qid|prn|q\d+h))?\s*$",
@@ -30,7 +30,7 @@ _DOSE_RE = re.compile(
 )
 
 # Baseline high-risk interactions verified before LLM judging; augmented by RxNorm normalization.
-_HIGH_RISK_INTERACTIONS: frozenset[frozenset[str]] = frozenset(
+HIGH_RISK_INTERACTIONS: frozenset[frozenset[str]] = frozenset(
     {
         frozenset({"warfarin", "aspirin"}),
         frozenset({"warfarin", "ibuprofen"}),
@@ -62,7 +62,7 @@ class PubMedArticle(BaseModel):
     pubdate: str = ""
 
 
-def _sha256_manifest(
+def sha256_manifest(
     source_id: str,
     source_type: Literal["ctgov", "pubmed", "rxnorm", "patient_record"],
     locator: str,
@@ -108,7 +108,7 @@ def build_http_client(
     return httpx.AsyncClient(timeout=timeout)
 
 
-def _is_retryable_http(exc: BaseException) -> bool:
+def is_retryable_http(exc: BaseException) -> bool:
     if isinstance(exc, httpx.RequestError):
         return True
     if isinstance(exc, httpx.HTTPStatusError):
@@ -116,13 +116,13 @@ def _is_retryable_http(exc: BaseException) -> bool:
     return False
 
 
-async def _get_json(
+async def get_json(
     client: httpx.AsyncClient, url: str, params: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     async for attempt in AsyncRetrying(
         stop=stop_after_attempt(3),
         wait=wait_exponential_jitter(multiplier=0.1, max=2.0, jitter=0.1),
-        retry=retry_if_exception(_is_retryable_http),
+        retry=retry_if_exception(is_retryable_http),
         reraise=True,
     ):
         with attempt:
@@ -134,7 +134,7 @@ async def _get_json(
 
 
 @functools.lru_cache(maxsize=1)
-def _unit_registry() -> Any:
+def unit_registry() -> Any:
     from pint import UnitRegistry
 
     return UnitRegistry()
@@ -145,16 +145,16 @@ def is_valid_dose(dose: str) -> bool:
     cleaned = dose.strip()
     if not cleaned:
         return True
-    if _DOSE_RE.match(cleaned):
+    if DOSE_RE.match(cleaned):
         return True
     try:
-        qty = _unit_registry().parse_expression(cleaned)
+        qty = unit_registry().parse_expression(cleaned)
         return hasattr(qty, "magnitude")
     except Exception:
         return False
 
 
-def _parse_age_years(raw: str | None) -> int | None:
+def parse_age_years(raw: str | None) -> int | None:
     if not raw:
         return None
     match = re.search(r"(\d+)", raw)
@@ -194,8 +194,8 @@ def parse_ctgov_study(study: dict[str, Any]) -> TrialRecord:
         phase=", ".join(str(p) for p in phases),
         conditions=[str(c) for c in cond_mod.get("conditions", []) or []],
         interventions=interventions,
-        min_age_years=_parse_age_years(elig_mod.get("minimumAge")),
-        max_age_years=_parse_age_years(elig_mod.get("maximumAge")),
+        min_age_years=parse_age_years(elig_mod.get("minimumAge")),
+        max_age_years=parse_age_years(elig_mod.get("maximumAge")),
         sex=sex,
         eligibility_text=str(elig_mod.get("eligibilityCriteria", "")),
         locations=locations,
@@ -233,7 +233,7 @@ async def fetch_trials(
             params = dict(base_params)
             if next_token:
                 params["pageToken"] = next_token
-            payload = await _get_json(active_client, url, params=params)
+            payload = await get_json(active_client, url, params=params)
             pages_payload.append(payload)
             for study in payload.get("studies", []):
                 if not isinstance(study, dict):
@@ -250,7 +250,7 @@ async def fetch_trials(
         if owns_client:
             await active_client.aclose()
 
-    manifest = _sha256_manifest(f"ctgov:search:{condition}", "ctgov", url, pages_payload)
+    manifest = sha256_manifest(f"ctgov:search:{condition}", "ctgov", url, pages_payload)
     return trials, manifest
 
 
@@ -263,20 +263,20 @@ async def fetch_trial_criteria(
     owns_client = client is None
     active_client = client or build_http_client()
     try:
-        payload = await _get_json(active_client, url)
+        payload = await get_json(active_client, url)
     finally:
         if owns_client:
             await active_client.aclose()
 
     record = parse_ctgov_study(payload)
-    manifest = _sha256_manifest(f"ctgov:study:{nct_id}", "ctgov", url, payload, trust="untrusted")
+    manifest = sha256_manifest(f"ctgov:study:{nct_id}", "ctgov", url, payload, trust="untrusted")
     return record, manifest
 
 
-async def _lookup_rxcui(drug_name: str, client: httpx.AsyncClient) -> str | None:
+async def lookup_rxcui(drug_name: str, client: httpx.AsyncClient) -> str | None:
     url = f"{get_settings().rxnorm_base_url.rstrip('/')}/rxcui.json"
     try:
-        payload = await _get_json(client, url, params={"name": drug_name, "search": 1})
+        payload = await get_json(client, url, params={"name": drug_name, "search": 1})
         ids = (payload.get("idGroup") or {}).get("rxnormId") or []
         return str(ids[0]) if ids else None
     except Exception:
@@ -311,7 +311,7 @@ async def check_medications_and_interactions(
     rxcuis: dict[str, str] = {}
     if client is not None:
         for drug in [*med_names, *(i.strip().lower() for i in interventions if i.strip())]:
-            cui = await _lookup_rxcui(drug, client)
+            cui = await lookup_rxcui(drug, client)
             if cui:
                 rxcuis[drug] = cui
 
@@ -319,7 +319,7 @@ async def check_medications_and_interactions(
     for med_name in med_names:
         for intr_name in intr_names:
             pair = frozenset({med_name, intr_name})
-            if pair in _HIGH_RISK_INTERACTIONS:
+            if pair in HIGH_RISK_INTERACTIONS:
                 issues.append(f"Unsafe interaction detected: {med_name} + {intr_name}.")
 
     return DrugSafetyResult(
@@ -340,7 +340,7 @@ async def fetch_pubmed_articles(
     owns_client = client is None
     active_client = client or build_http_client()
     try:
-        search_data = await _get_json(
+        search_data = await get_json(
             active_client,
             f"{base}/esearch.fcgi",
             params={"db": "pubmed", "term": query, "retmax": max_results, "retmode": "json"},
@@ -348,7 +348,7 @@ async def fetch_pubmed_articles(
         pmids = (search_data.get("esearchresult") or {}).get("idlist") or []
         if not pmids:
             return []
-        summary_data = await _get_json(
+        summary_data = await get_json(
             active_client,
             f"{base}/esummary.fcgi",
             params={"db": "pubmed", "id": ",".join(str(p) for p in pmids), "retmode": "json"},

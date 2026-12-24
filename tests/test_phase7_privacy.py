@@ -95,7 +95,7 @@ def test_redact_phi_uses_presidio_when_available(monkeypatch: pytest.MonkeyPatch
             return SimpleNamespace(text=text.replace("Alice", "<PERSON>"))
 
     monkeypatch.setattr(
-        "trialmatch.privacy._load_presidio_engines",
+        "trialmatch.privacy.load_presidio_engines",
         lambda: (_FakeAnalyzer(), _FakeAnonymizer(), lambda name, params: (name, params)),
     )
     res = redact_phi_text("Alice has MRN: 123456 and ECOG 0.", use_presidio=True)

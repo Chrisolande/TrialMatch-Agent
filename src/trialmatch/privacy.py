@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 RedactionBackend = Literal["presidio+regex", "regex"]
 
-_PATTERNS: tuple[tuple[str, re.Pattern[str], str], ...] = (
+PHI_PATTERNS: tuple[tuple[str, re.Pattern[str], str], ...] = (
     (
         "EMAIL",
         re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
@@ -70,7 +70,7 @@ class RedactionResult:
 
 
 @functools.lru_cache(maxsize=1)
-def _load_presidio_engines() -> tuple[Any, Any, Any] | None:
+def load_presidio_engines() -> tuple[Any, Any, Any] | None:
     """Load optional Microsoft Presidio engines if installed and runnable."""
     try:
         from presidio_analyzer import AnalyzerEngine
@@ -96,7 +96,7 @@ def redact_phi_text(text: str, *, use_presidio: bool = True) -> RedactionResult:
     backend: RedactionBackend = "regex"
 
     if use_presidio:
-        engines = _load_presidio_engines()
+        engines = load_presidio_engines()
         if engines is not None:
             analyzer, anonymizer, operator_cfg = engines
             results = analyzer.analyze(text=cleaned, language="en")
@@ -114,7 +114,7 @@ def redact_phi_text(text: str, *, use_presidio: bool = True) -> RedactionResult:
                     counts[res.entity_type] = counts.get(res.entity_type, 0) + 1
             backend = "presidio+regex"
 
-    for label, pattern, placeholder in _PATTERNS:
+    for label, pattern, placeholder in PHI_PATTERNS:
         cleaned, num = pattern.subn(placeholder, cleaned)
         if num > 0:
             counts[label] = counts.get(label, 0) + num

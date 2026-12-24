@@ -13,10 +13,10 @@ from rank_bm25 import BM25Okapi
 from trialmatch.config import Settings
 from trialmatch.models import PatientProfile, TrialRecord
 
-_INACTIVE_STATUSES: frozenset[str] = frozenset(
+INACTIVE_STATUSES: frozenset[str] = frozenset(
     {"COMPLETED", "TERMINATED", "WITHDRAWN", "SUSPENDED", "NO_LONGER_AVAILABLE"}
 )
-_HIGH_RISK_INTERACTIONS: frozenset[frozenset[str]] = frozenset(
+HIGH_RISK_INTERACTIONS: frozenset[frozenset[str]] = frozenset(
     {
         frozenset({"warfarin", "aspirin"}),
         frozenset({"warfarin", "ibuprofen"}),
@@ -28,11 +28,11 @@ _HIGH_RISK_INTERACTIONS: frozenset[frozenset[str]] = frozenset(
 Embedder = Callable[[list[str]], list[list[float]]]
 
 
-def _tokenize(text: str) -> list[str]:
+def tokenize(text: str) -> list[str]:
     return [tok for tok in re.findall(r"[a-z0-9]+", text.lower()) if len(tok) > 1]
 
 
-def _patient_query_text(patient: PatientProfile) -> str:
+def patient_query_text(patient: PatientProfile) -> str:
     parts = [
         patient.primary_condition,
         *patient.conditions,
@@ -42,7 +42,7 @@ def _patient_query_text(patient: PatientProfile) -> str:
     return " ".join(p for p in parts if p).strip()
 
 
-def _trial_doc_text(trial: TrialRecord) -> str:
+def trial_doc_text(trial: TrialRecord) -> str:
     parts = [
         trial.title,
         *trial.conditions,
@@ -52,7 +52,7 @@ def _trial_doc_text(trial: TrialRecord) -> str:
     return " ".join(p for p in parts if p).strip()
 
 
-def _cosine_similarity(a: list[float], b: list[float]) -> float:
+def cosine_similarity(a: list[float], b: list[float]) -> float:
     dot = sum(x * y for x, y in zip(a, b, strict=False))
     norm_a = math.sqrt(sum(x * x for x in a))
     norm_b = math.sqrt(sum(y * y for y in b))
@@ -61,7 +61,7 @@ def _cosine_similarity(a: list[float], b: list[float]) -> float:
     return dot / (norm_a * norm_b)
 
 
-def _bow_cosine(query_tokens: list[str], doc_tokens: list[str]) -> float:
+def bow_cosine(query_tokens: list[str], doc_tokens: list[str]) -> float:
     """Deterministic zero-dependency cosine similarity fallback when no dense embedder is wired."""
     if not query_tokens or not doc_tokens:
         return 0.0
@@ -85,7 +85,7 @@ def prefilter_trials(
 
     for trial in trials:
         status_upper = trial.status.upper()
-        if require_recruiting and status_upper in _INACTIVE_STATUSES:
+        if require_recruiting and status_upper in INACTIVE_STATUSES:
             dropped[trial.nct_id] = f"inactive_status:{status_upper}"
             continue
         if trial.min_age_years is not None and patient.age < trial.min_age_years:
@@ -106,7 +106,7 @@ def prefilter_trials(
             f"{m}+{i}"
             for m in patient_meds
             for i in intr_names
-            if frozenset({m, i}) in _HIGH_RISK_INTERACTIONS
+            if frozenset({m, i}) in HIGH_RISK_INTERACTIONS
         ]
         if unsafe:
             dropped[trial.nct_id] = f"medication_interaction:{','.join(sorted(unsafe))}"
@@ -137,7 +137,7 @@ def build_ollama_embedder(settings: Settings) -> Embedder | None:
         return None
     url = f"{settings.ollama_base_url.rstrip('/')}/api/embed"
 
-    def _embed(texts: list[str]) -> list[list[float]]:
+    def embed_texts(texts: list[str]) -> list[list[float]]:
         resp = httpx.post(
             url,
             json={"model": model, "input": texts},
@@ -150,7 +150,7 @@ def build_ollama_embedder(settings: Settings) -> Embedder | None:
             raise RuntimeError("Unexpected Ollama /api/embed response format.")
         return [[float(x) for x in vec] for vec in embeddings]
 
-    return _embed
+    return embed_texts
 
 
 def hybrid_retrieve(
@@ -167,10 +167,10 @@ def hybrid_retrieve(
     if len(corpus) == 1 or (threshold > 0 and len(corpus) < threshold):
         return corpus[:top_k]
 
-    query_text = _patient_query_text(patient)
-    query_tokens = _tokenize(query_text)
-    doc_texts = [_trial_doc_text(t) for t in corpus]
-    tokenized_docs = [_tokenize(d) for d in doc_texts]
+    query_text = patient_query_text(patient)
+    query_tokens = tokenize(query_text)
+    doc_texts = [trial_doc_text(t) for t in corpus]
+    tokenized_docs = [tokenize(d) for d in doc_texts]
     ids = [t.nct_id for t in corpus]
     by_id = {t.nct_id: t for t in corpus}
 
@@ -181,9 +181,9 @@ def hybrid_retrieve(
     if embedder is not None:
         vectors = embedder([query_text, *doc_texts])
         q_vec, doc_vecs = vectors[0], vectors[1:]
-        dense_scores = [_cosine_similarity(q_vec, dv) for dv in doc_vecs]
+        dense_scores = [cosine_similarity(q_vec, dv) for dv in doc_vecs]
     else:
-        dense_scores = [_bow_cosine(query_tokens, dt) for dt in tokenized_docs]
+        dense_scores = [bow_cosine(query_tokens, dt) for dt in tokenized_docs]
     dense_rank = [ids[i] for i in sorted(range(len(ids)), key=lambda idx: -dense_scores[idx])]
 
     fused = reciprocal_rank_fusion([bm25_rank, dense_rank])

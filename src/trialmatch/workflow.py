@@ -28,7 +28,7 @@ from trialmatch.report import build_dual_report
 from trialmatch.retrieval import build_ollama_embedder, hybrid_retrieve, prefilter_trials
 
 
-async def _evaluate_single_branch(
+async def evaluate_single_branch(
     patient: PatientProfile,
     trial: TrialRecord,
     gateway: LLMGateway,
@@ -109,7 +109,7 @@ async def run_matching_pipeline(
     kept, dropped = prefilter_trials(patient, candidates)
 
     branches = await asyncio.gather(
-        *[_evaluate_single_branch(patient, trial, gateway, policy_text) for trial in kept]
+        *[evaluate_single_branch(patient, trial, gateway, policy_text) for trial in kept]
     )
 
     fits: list[TrialFit] = []
@@ -272,7 +272,7 @@ async def rescore_with_clinician_update(
     )
     targets = [by_id[tid] for tid in uncertain_ids if tid in by_id]
     branches = await asyncio.gather(
-        *[_evaluate_single_branch(updated_patient, t, gateway, policy_text) for t in targets]
+        *[evaluate_single_branch(updated_patient, t, gateway, policy_text) for t in targets]
     )
 
     refreshed = {fit.nct_id: fit for fit, _, _, _, _, _ in branches}

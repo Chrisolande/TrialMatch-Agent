@@ -109,7 +109,7 @@ class TrialFit(BaseModel):
     disqualified_by_prefilter: bool = False
 
     @model_validator(mode="after")
-    def _enforce_trialgpt2_invariants(self) -> TrialFit:
+    def enforce_trialgpt2_invariants(self) -> TrialFit:
         """Deterministically assign eligibility_status & category from verified claims/rules."""
         has_hard_failure = (
             any(c.is_hard_exclusion and c.status == "FAILS" for c in self.claims)

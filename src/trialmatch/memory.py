@@ -21,8 +21,8 @@ class PolicyPlaybook:
 
     def __init__(self, version: str = "p1") -> None:
         self.version = version
-        self._bullets: dict[str, PolicyBullet] = {}
-        self._source_case: dict[str, str] = {}
+        self.bullets: dict[str, PolicyBullet] = {}
+        self.source_case: dict[str, str] = {}
 
     def apply_delta(
         self,
@@ -35,8 +35,8 @@ class PolicyPlaybook:
         tags: list[str] | None = None,
     ) -> PolicyBullet:
         """Deterministic non-LLM delta merge updating counters or appending new bullets."""
-        if bullet_id in self._bullets:
-            existing = self._bullets[bullet_id]
+        if bullet_id in self.bullets:
+            existing = self.bullets[bullet_id]
             updated = existing.model_copy(
                 update={
                     "content": content or existing.content,
@@ -45,7 +45,7 @@ class PolicyPlaybook:
                     "tags": list(dict.fromkeys([*existing.tags, *(tags or [])])),
                 }
             )
-            self._bullets[bullet_id] = updated
+            self.bullets[bullet_id] = updated
             return updated
 
         bullet = PolicyBullet(
@@ -55,16 +55,16 @@ class PolicyPlaybook:
             harmful_count=harmful_delta,
             tags=list(tags or []),
         )
-        self._bullets[bullet_id] = bullet
+        self.bullets[bullet_id] = bullet
         if source_case_id:
-            self._source_case[bullet_id] = source_case_id
+            self.source_case[bullet_id] = source_case_id
         return bullet
 
     def render_for_prompt(self, *, exclude_case_id: str | None = None) -> str:
         """Render active bullets, excluding feedback originating from the case under evaluation."""
         lines: list[str] = []
-        for bid, bullet in sorted(self._bullets.items()):
-            if exclude_case_id and self._source_case.get(bid) == exclude_case_id:
+        for bid, bullet in sorted(self.bullets.items()):
+            if exclude_case_id and self.source_case.get(bid) == exclude_case_id:
                 continue
             if bullet.harmful_count > bullet.helpful_count + 2:
                 continue
@@ -91,7 +91,7 @@ class PatientMemoryStore:
     """Longitudinal patient memory store supporting linking and superseding older observations."""
 
     def __init__(self) -> None:
-        self._notes: dict[str, MemoryNote] = {}
+        self.notes: dict[str, MemoryNote] = {}
 
     def add_note(
         self,
@@ -105,12 +105,12 @@ class PatientMemoryStore:
     ) -> MemoryNote:
         new_kw = {k.lower().strip() for k in (keywords or []) if k.strip()}
         links: list[str] = []
-        for existing_id, existing in self._notes.items():
+        for existing_id, existing in self.notes.items():
             existing_kw = {k.lower().strip() for k in existing.keywords if k.strip()}
             if new_kw and existing_kw and (new_kw & existing_kw):
                 links.append(existing_id)
                 if existing.superseded_by is None and tags and set(tags) & set(existing.tags):
-                    self._notes[existing_id] = existing.model_copy(update={"superseded_by": note_id})
+                    self.notes[existing_id] = existing.model_copy(update={"superseded_by": note_id})
 
         note = MemoryNote(
             note_id=note_id,
@@ -121,13 +121,13 @@ class PatientMemoryStore:
             context=context,
             links=links,
         )
-        self._notes[note_id] = note
+        self.notes[note_id] = note
         return note
 
     def active_notes(self) -> list[MemoryNote]:
         """Return only non-superseded current notes ordered newest-first."""
         return sorted(
-            (n for n in self._notes.values() if n.superseded_by is None),
+            (n for n in self.notes.values() if n.superseded_by is None),
             key=lambda n: n.timestamp,
             reverse=True,
         )

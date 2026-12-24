@@ -10,15 +10,15 @@ from typing import Any
 
 from loguru import logger
 
-_CONFIGURED = False
+CONFIGURED = False
 
 
 def configure_telemetry(endpoint: str | None = None, service_name: str = "trialmatch-v2") -> bool:
     """Initialize OTLP gRPC TracerProvider when an endpoint is set. Returns True if enabled."""
-    global _CONFIGURED
+    global CONFIGURED
     target = (endpoint if endpoint is not None else os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")).strip()
-    if not target or _CONFIGURED:
-        return _CONFIGURED
+    if not target or CONFIGURED:
+        return CONFIGURED
     try:
         from opentelemetry import trace
         from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
@@ -30,7 +30,7 @@ def configure_telemetry(endpoint: str | None = None, service_name: str = "trialm
         exporter = OTLPSpanExporter(endpoint=target, insecure=target.startswith("http://"))
         provider.add_span_processor(BatchSpanProcessor(exporter))
         trace.set_tracer_provider(provider)
-        _CONFIGURED = True
+        CONFIGURED = True
         return True
     except Exception as exc:
         logger.warning("OTel setup skipped; using structured logs only: {}", exc)

@@ -32,7 +32,7 @@ kaggle_app = typer.Typer(help="Manage Kaggle GPU kernel & free Ollama inference"
 app.add_typer(kaggle_app, name="kaggle")
 console = Console()
 
-_METADATA_IPS = {
+METADATA_IPS = {
     ipaddress.ip_address("169.254.169.254"),
     ipaddress.ip_address("100.100.100.200"),
 }
@@ -45,14 +45,14 @@ def configure_logging() -> None:
     logger.add(sys.stderr, level=level, backtrace=True, diagnose=False)
 
 
-def _is_blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+def is_blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     return (
         ip.is_loopback
         or ip.is_private
         or ip.is_link_local
         or ip.is_multicast
         or ip.is_reserved
-        or ip in _METADATA_IPS
+        or ip in METADATA_IPS
     )
 
 
@@ -89,12 +89,12 @@ def validate_webhook_url(url: str, *, allow_local: bool = False) -> None:
                 resolved = ipaddress.ip_address(info[4][0])
             except ValueError:
                 continue
-            if _is_blocked_ip(resolved):
+            if is_blocked_ip(resolved):
                 raise typer.BadParameter(
                     "Webhook URL resolves to a local or private address."
                 ) from None
         return
-    if _is_blocked_ip(literal_ip):
+    if is_blocked_ip(literal_ip):
         raise typer.BadParameter("Webhook URL targets a local or private address.")
 
 
@@ -139,7 +139,7 @@ def match_cmd(
     gw = LLMGateway(settings=settings)
     dsn = (checkpoint_db or settings.checkpoint_db).strip() or None
 
-    async def _run() -> tuple[str, AuditTrace, list[TrialFit], list[TrialRecord]]:
+    async def run_async_step() -> tuple[str, AuditTrace, list[TrialFit], list[TrialRecord]]:
         trials, manifest = await fetch_trials(
             patient.primary_condition, page_size=20, max_pages=2
         )
@@ -148,7 +148,7 @@ def match_cmd(
         )
         return md, tr, fs, trials
 
-    reader_md, trace, fits, fetched_trials = asyncio.run(_run())
+    reader_md, trace, fits, fetched_trials = asyncio.run(run_async_step())
     console.print(reader_md)
 
     if hitl:
@@ -157,7 +157,7 @@ def match_cmd(
         )
         if missing_items:
 
-            async def _run_hitl() -> tuple[str, AuditTrace, list[TrialFit]]:
+            async def run_hitl_flow() -> tuple[str, AuditTrace, list[TrialFit]]:
                 async with open_checkpointer(dsn) as checkpointer:
                     graph = build_hitl_review_graph(
                         checkpointer=checkpointer,
@@ -218,7 +218,7 @@ def match_cmd(
                         console.print(out_md)
                     return out_md, out_trace, out_fits
 
-            reader_md, trace, fits = asyncio.run(_run_hitl())
+            reader_md, trace, fits = asyncio.run(run_hitl_flow())
 
     if audit_out:
         audit_out.write_text(trace.model_dump_json(indent=2), encoding="utf-8")
@@ -252,13 +252,13 @@ def kaggle_status_cmd() -> None:
     """Show active Kaggle kernel ID, redacted proxy URL, GPU info, and Ollama models."""
     configure_logging()
 
-    async def _run() -> dict[str, Any]:
+    async def run_async_step() -> dict[str, Any]:
         runner = KaggleRunner()
         kernel_id = await runner.get_kernel_id()
         gpu_info = await runner.check_gpu_status()
         return {"proxy_url": runner.redacted_proxy_url, "kernel_id": kernel_id, **gpu_info}
 
-    info = asyncio.run(_run())
+    info = asyncio.run(run_async_step())
     console.print_json(data=info)
 
 

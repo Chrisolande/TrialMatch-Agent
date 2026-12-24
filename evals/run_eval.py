@@ -93,7 +93,7 @@ def compute_pass_k(trial_outcomes: list[list[bool]], k: int = 3) -> float:
     return round(consistent / len(trial_outcomes), 3)
 
 
-def _deterministic_eval_caller() -> Any:
+def deterministic_eval_caller() -> Any:
     """Zero-cost deterministic mock LLM matching biomarker overlap cleanly."""
 
     async def caller(messages: list[dict[str, str]], model: str) -> str:
@@ -160,7 +160,7 @@ async def run_eval(
         gw = LLMGateway(settings=cfg)
         model_label = f"{cfg.llm_provider}:{cfg.reasoning_model}"
     else:
-        gw = LLMGateway(settings=Settings(llm_provider="ollama"), caller=_deterministic_eval_caller())
+        gw = LLMGateway(settings=Settings(llm_provider="ollama"), caller=deterministic_eval_caller())
         model_label = "offline-deterministic"
 
     t0 = time.perf_counter()
@@ -253,7 +253,7 @@ def format_comparison_markdown(results: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def _cli() -> None:
+def run_eval_cli() -> None:
     parser = argparse.ArgumentParser(description="Run TrialMatch v2 evaluation suite.")
     parser.add_argument("--live", action="store_true", help="Benchmark live LLM provider from .env")
     parser.add_argument("--models", type=str, default="", help="Comma-separated model names for --live")
@@ -271,4 +271,4 @@ def _cli() -> None:
 
 
 if __name__ == "__main__":
-    _cli()
+    run_eval_cli()

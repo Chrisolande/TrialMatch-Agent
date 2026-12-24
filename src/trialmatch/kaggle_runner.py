@@ -20,36 +20,36 @@ from loguru import logger
 
 from trialmatch.config import Settings, get_settings
 
-_MODEL_NAME_RE = re.compile(r"^[A-Za-z0-9._:/-]{1,128}$")
-_PROXY_PATH_RE = re.compile(r"(/k/\d+/)([^/;,\s]+)(/proxy)")
-_JSON_START = "__TM_JSON_START__"
-_JSON_END = "__TM_JSON_END__"
+MODEL_NAME_RE = re.compile(r"^[A-Za-z0-9._:/-]{1,128}$")
+PROXY_PATH_RE = re.compile(r"(/k/\d+/)([^/;,\s]+)(/proxy)")
+JSON_START = "__TM_JSON_START__"
+JSON_END = "__TM_JSON_END__"
 
 RawCaller = Callable[[list[dict[str, str]], str], Awaitable[str]]
 
 
 def redact_proxy_url(url: str) -> str:
     """Mask Kaggle JWT proxy token before logging or raising error messages."""
-    return _PROXY_PATH_RE.sub(r"\1<REDACTED>\3", url)
+    return PROXY_PATH_RE.sub(r"\1<REDACTED>\3", url)
 
 
 def validate_model_name(model: str) -> str:
     """Validate an Ollama model identifier to prevent injection."""
     cleaned = model.strip()
-    if not _MODEL_NAME_RE.fullmatch(cleaned):
+    if not MODEL_NAME_RE.fullmatch(cleaned):
         raise ValueError(f"Invalid Ollama model name: {cleaned!r}")
     return cleaned
 
 
 def extract_sentinel_json(stdout: str) -> dict[str, Any]:
     """Parse the last JSON object wrapped between sentinel markers."""
-    end_idx = stdout.rfind(_JSON_END)
+    end_idx = stdout.rfind(JSON_END)
     if end_idx == -1:
         raise RuntimeError("Remote Kaggle execution did not emit expected JSON sentinel.")
-    start_idx = stdout.rfind(_JSON_START, 0, end_idx)
+    start_idx = stdout.rfind(JSON_START, 0, end_idx)
     if start_idx == -1:
         raise RuntimeError("Remote Kaggle execution did not emit JSON start sentinel.")
-    payload = stdout[start_idx + len(_JSON_START) : end_idx].strip()
+    payload = stdout[start_idx + len(JSON_START) : end_idx].strip()
     try:
         parsed = json.loads(payload)
     except json.JSONDecodeError as exc:
@@ -94,26 +94,26 @@ class KaggleRunner:
             raise RuntimeError(
                 f"Invalid KAGGLE_PROXY_URL scheme or host: {redact_proxy_url(raw_url)}"
             )
-        self._proxy_url = raw_url.rstrip("/")
-        self._kernel_id = (kernel_id if kernel_id is not None else cfg.kaggle_kernel_id).strip()
-        self._timeout = cfg.kaggle_exec_timeout_seconds
-        self._http_client = http_client
-        self._ws_connect = ws_connect or websockets.asyncio.client.connect
-        self._lock = asyncio.Lock()
+        self.proxy_url = raw_url.rstrip("/")
+        self.kernel_id = (kernel_id if kernel_id is not None else cfg.kaggle_kernel_id).strip()
+        self.timeout_seconds = cfg.kaggle_exec_timeout_seconds
+        self.http_client = http_client
+        self.ws_connect = ws_connect or websockets.asyncio.client.connect
+        self.exec_lock = asyncio.Lock()
 
     @property
     def redacted_proxy_url(self) -> str:
-        return redact_proxy_url(self._proxy_url)
+        return redact_proxy_url(self.proxy_url)
 
     @asynccontextmanager
-    async def _client(self) -> AsyncIterator[httpx.AsyncClient]:
-        if self._http_client is not None:
-            yield self._http_client
+    async def http_session(self) -> AsyncIterator[httpx.AsyncClient]:
+        if self.http_client is not None:
+            yield self.http_client
             return
         async with httpx.AsyncClient(timeout=30.0) as client:
             yield client
 
-    def _maybe_heal_proxy_url(self, headers: httpx.Headers) -> None:
+    def maybe_heal_proxy_url(self, headers: httpx.Headers) -> None:
         """Update cached proxy URL if Kaggle rotates the JWT path in response headers."""
         candidates: list[str] = []
         candidates.extend(headers.get_list("set-cookie"))
@@ -121,32 +121,32 @@ class KaggleRunner:
         if report_uri:
             candidates.append(report_uri)
 
-        parsed = urlparse(self._proxy_url)
+        parsed = urlparse(self.proxy_url)
         for header_val in candidates:
-            match = _PROXY_PATH_RE.search(header_val)
+            match = PROXY_PATH_RE.search(header_val)
             if not match:
                 continue
             new_path = match.group(0)
             new_url = f"{parsed.scheme}://{parsed.netloc}{new_path}"
-            if new_url != self._proxy_url:
-                self._proxy_url = new_url
+            if new_url != self.proxy_url:
+                self.proxy_url = new_url
                 logger.info("Kaggle proxy URL rotated -> {}", self.redacted_proxy_url)
                 return
 
-    def _build_ws_url(self, kernel_id: str) -> str:
-        parsed = urlparse(self._proxy_url)
+    def build_ws_url(self, kernel_id: str) -> str:
+        parsed = urlparse(self.proxy_url)
         ws_scheme = "wss" if parsed.scheme == "https" else "ws"
         path = parsed.path.rstrip("/")
         return f"{ws_scheme}://{parsed.netloc}{path}/api/kernels/{kernel_id}/channels"
 
     async def get_kernel_id(self, *, force_refresh: bool = False) -> str:
         """Resolve an active Kaggle Jupyter kernel ID via /api/sessions with /api/kernels fallback."""
-        if self._kernel_id and not force_refresh:
-            return self._kernel_id
+        if self.kernel_id and not force_refresh:
+            return self.kernel_id
 
-        async with self._client() as client:
-            sessions_resp = await client.get(f"{self._proxy_url}/api/sessions")
-            self._maybe_heal_proxy_url(sessions_resp.headers)
+        async with self.http_session() as client:
+            sessions_resp = await client.get(f"{self.proxy_url}/api/sessions")
+            self.maybe_heal_proxy_url(sessions_resp.headers)
             if sessions_resp.status_code == 200:
                 sessions = sessions_resp.json()
                 if isinstance(sessions, list):
@@ -154,19 +154,19 @@ class KaggleRunner:
                         kernel = item.get("kernel") if isinstance(item, dict) else None
                         kid = kernel.get("id") if isinstance(kernel, dict) else None
                         if isinstance(kid, str) and kid.strip():
-                            self._kernel_id = kid.strip()
-                            return self._kernel_id
+                            self.kernel_id = kid.strip()
+                            return self.kernel_id
 
-            kernels_resp = await client.get(f"{self._proxy_url}/api/kernels")
-            self._maybe_heal_proxy_url(kernels_resp.headers)
+            kernels_resp = await client.get(f"{self.proxy_url}/api/kernels")
+            self.maybe_heal_proxy_url(kernels_resp.headers)
             if kernels_resp.status_code == 200:
                 kernels = kernels_resp.json()
                 if isinstance(kernels, list):
                     for item in kernels:
                         kid = item.get("id") if isinstance(item, dict) else None
                         if isinstance(kid, str) and kid.strip():
-                            self._kernel_id = kid.strip()
-                            return self._kernel_id
+                            self.kernel_id = kid.strip()
+                            return self.kernel_id
 
         raise RuntimeError(
             f"No live Kaggle kernel found at {self.redacted_proxy_url}. Ensure the notebook session is active."
@@ -174,10 +174,10 @@ class KaggleRunner:
 
     async def execute_code(self, code: str, *, timeout: float | None = None) -> KaggleExecResult:
         """Execute Python code in the remote Kaggle kernel over Jupyter Kernel Channels WebSocket."""
-        effective_timeout = self._timeout if timeout is None else timeout
-        async with self._lock:
+        effective_timeout = self.timeout_seconds if timeout is None else timeout
+        async with self.exec_lock:
             kernel_id = await self.get_kernel_id()
-            ws_url = self._build_ws_url(kernel_id)
+            ws_url = self.build_ws_url(kernel_id)
             msg_id = uuid.uuid4().hex
             session_id = uuid.uuid4().hex
             request = {
@@ -206,7 +206,7 @@ class KaggleRunner:
             error_msg: str | None = None
             deadline = asyncio.get_running_loop().time() + effective_timeout
 
-            async with self._ws_connect(
+            async with self.ws_connect(
                 ws_url,
                 open_timeout=15.0,
                 ping_interval=20.0,
@@ -256,23 +256,23 @@ class KaggleRunner:
         """Upload a local file to the Kaggle workspace via Jupyter Contents API."""
         encoded = base64.b64encode(local_path.read_bytes()).decode("ascii")
         target = remote_path.lstrip("/")
-        async with self._client() as client:
+        async with self.http_session() as client:
             resp = await client.put(
-                f"{self._proxy_url}/api/contents/{target}",
+                f"{self.proxy_url}/api/contents/{target}",
                 json={"type": "file", "format": "base64", "content": encoded},
             )
-            self._maybe_heal_proxy_url(resp.headers)
+            self.maybe_heal_proxy_url(resp.headers)
             resp.raise_for_status()
 
     async def pull_file(self, remote_path: str, local_path: Path) -> Path:
         """Download a file from the Kaggle workspace via Jupyter Contents API."""
         target = remote_path.lstrip("/")
-        async with self._client() as client:
+        async with self.http_session() as client:
             resp = await client.get(
-                f"{self._proxy_url}/api/contents/{target}",
+                f"{self.proxy_url}/api/contents/{target}",
                 params={"content": "1"},
             )
-            self._maybe_heal_proxy_url(resp.headers)
+            self.maybe_heal_proxy_url(resp.headers)
             resp.raise_for_status()
             data = resp.json()
 
@@ -308,7 +308,7 @@ try:
         models = [m.get("name", "") for m in data.get("models", []) if m.get("name")]
 except Exception:
     pass
-print("{_JSON_START}" + json.dumps({{"gpu": gpu, "ollama_running": ollama_running, "models": models}}) + "{_JSON_END}")
+print("{JSON_START}" + json.dumps({{"gpu": gpu, "ollama_running": ollama_running, "models": models}}) + "{JSON_END}")
 """
         result = await self.execute_code(snippet, timeout=30.0)
         if not result.ok:
@@ -329,11 +329,11 @@ if shutil.which("ollama") is None:
         subprocess.run(["apt-get", "install", "-y", "-qq", "zstd"], check=True)
     urllib.request.urlretrieve("https://ollama.com/install.sh", "/tmp/install_ollama.sh")
     subprocess.run(["sh", "/tmp/install_ollama.sh"], check=True)
-def _tags():
+def fetch_ollama_tags():
     with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=5) as resp:
         return json.loads(resp.read().decode("utf-8"))
 try:
-    _tags()
+    fetch_ollama_tags()
 except Exception:
     log_fh = open("/tmp/ollama_serve.log", "ab")
     serve_env = {{**os.environ, "OLLAMA_NUM_PARALLEL": "2", "OLLAMA_FLASH_ATTENTION": "1"}}
@@ -341,16 +341,16 @@ except Exception:
     for _ in range(30):
         time.sleep(1)
         try:
-            _tags()
+            fetch_ollama_tags()
             break
         except Exception:
             continue
     else:
         raise RuntimeError("Ollama server failed to start within 30s on Kaggle kernel.")
 subprocess.run(["ollama", "pull", model], check=True)
-data = _tags()
+data = fetch_ollama_tags()
 models = [m.get("name", "") for m in data.get("models", []) if m.get("name")]
-print("{_JSON_START}" + json.dumps({{"ollama_running": True, "pulled": model, "models": models}}) + "{_JSON_END}")
+print("{JSON_START}" + json.dumps({{"ollama_running": True, "pulled": model, "models": models}}) + "{JSON_END}")
 """
         result = await self.execute_code(snippet, timeout=timeout)
         if not result.ok:
@@ -363,7 +363,7 @@ def make_kaggle_ollama_caller(
 ) -> RawCaller:
     """Build an LLMGateway RawCaller that executes Ollama /api/chat inside the Kaggle GPU kernel."""
 
-    async def _call(messages: list[dict[str, str]], model_name: str) -> str:
+    async def invoke_kaggle_ollama(messages: list[dict[str, str]], model_name: str) -> str:
         safe_model = validate_model_name(model_name)
         payload = {
             "model": safe_model,
@@ -385,7 +385,7 @@ req = urllib.request.Request(
 )
 with urllib.request.urlopen(req, timeout=160) as resp:
     body = resp.read().decode("utf-8")
-print("{_JSON_START}" + body + "{_JSON_END}")
+print("{JSON_START}" + body + "{JSON_END}")
 """
         result = await runner.execute_code(snippet, timeout=timeout)
         if not result.ok:
@@ -396,4 +396,4 @@ print("{_JSON_START}" + body + "{_JSON_END}")
             raise RuntimeError("Unexpected Ollama /api/chat response format from Kaggle kernel.")
         return message["content"]
 
-    return _call
+    return invoke_kaggle_ollama

@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from evals.run_eval import VIGNETTES_PATH, _deterministic_eval_caller
+from evals.run_eval import VIGNETTES_PATH, deterministic_eval_caller
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from langgraph.types import Command
@@ -83,7 +83,7 @@ def create_app(checkpoint_db: str | None = None) -> FastAPI:
         if req.offline_demo:
             gw = LLMGateway(
                 settings=cfg.model_copy(update={"llm_provider": "ollama"}),
-                caller=_deterministic_eval_caller(),
+                caller=deterministic_eval_caller(),
             )
             trials = req.custom_trials
             manifests: list[SourceManifest] = []
@@ -158,7 +158,7 @@ def create_app(checkpoint_db: str | None = None) -> FastAPI:
         gw = (
             LLMGateway(
                 settings=cfg.model_copy(update={"llm_provider": "ollama"}),
-                caller=_deterministic_eval_caller(),
+                caller=deterministic_eval_caller(),
             )
             if offline_demo
             else LLMGateway(settings=cfg)

@@ -67,7 +67,7 @@ class ContextBundle:
 RawCaller = Callable[[list[dict[str, str]], str], Awaitable[str]]
 
 
-def _is_retryable(exc: BaseException) -> bool:
+def is_retryable(exc: BaseException) -> bool:
     if isinstance(exc, (TimeoutError, ConnectionError, httpx.TimeoutException, httpx.ConnectError)):
         return True
     status = getattr(exc, "status_code", None)
@@ -82,35 +82,35 @@ class LLMGateway:
         settings: Settings | None = None,
         caller: RawCaller | None = None,
     ) -> None:
-        self._settings = settings or get_settings()
-        self._caller = caller
-        self._kaggle_caller: RawCaller | None = None
+        self.settings = settings or get_settings()
+        self.caller = caller
+        self.kaggle_caller: RawCaller | None = None
 
-    def _model_for_tier(self, tier: Literal["fast", "reasoning"]) -> str:
-        return self._settings.fast_model if tier == "fast" else self._settings.reasoning_model
+    def model_for_tier(self, tier: Literal["fast", "reasoning"]) -> str:
+        return self.settings.fast_model if tier == "fast" else self.settings.reasoning_model
 
-    async def _default_call(self, messages: list[dict[str, str]], model_name: str) -> str:
-        if self._settings.llm_provider == "kaggle":
-            if self._kaggle_caller is None:
+    async def default_call(self, messages: list[dict[str, str]], model_name: str) -> str:
+        if self.settings.llm_provider == "kaggle":
+            if self.kaggle_caller is None:
                 from trialmatch.kaggle_runner import KaggleRunner, make_kaggle_ollama_caller
 
-                self._kaggle_caller = make_kaggle_ollama_caller(
-                    KaggleRunner(settings=self._settings),
-                    think=self._settings.ollama_think,
+                self.kaggle_caller = make_kaggle_ollama_caller(
+                    KaggleRunner(settings=self.settings),
+                    think=self.settings.ollama_think,
                 )
-            return await self._kaggle_caller(messages, model_name)
+            return await self.kaggle_caller(messages, model_name)
 
-        if self._settings.llm_provider == "ollama":
-            url = f"{self._settings.ollama_base_url.rstrip('/')}/api/chat"
+        if self.settings.llm_provider == "ollama":
+            url = f"{self.settings.ollama_base_url.rstrip('/')}/api/chat"
             payload = {
                 "model": model_name,
                 "messages": messages,
                 "stream": False,
                 "format": "json",
-                "think": self._settings.ollama_think,
+                "think": self.settings.ollama_think,
                 "options": {"temperature": 0.0, "num_ctx": 16384},
             }
-            async with httpx.AsyncClient(timeout=self._settings.llm_timeout_seconds) as client:
+            async with httpx.AsyncClient(timeout=self.settings.llm_timeout_seconds) as client:
                 resp = await client.post(url, json=payload)
                 resp.raise_for_status()
                 data = resp.json()
@@ -122,9 +122,9 @@ class LLMGateway:
         from langchain.chat_models import init_chat_model
 
         model = init_chat_model(
-            f"{self._settings.llm_provider}:{model_name}",
+            f"{self.settings.llm_provider}:{model_name}",
             temperature=0.0,
-            timeout=self._settings.llm_timeout_seconds,
+            timeout=self.settings.llm_timeout_seconds,
         )
         response = await model.ainvoke(messages)
         content = getattr(response, "content", response)
@@ -140,12 +140,12 @@ class LLMGateway:
         node_name: str = "",
     ) -> T:
         """Enforce consent/privacy, de-identify if configured, check budgets, retry, and repair JSON."""
-        self._settings.assert_llm_allowed(contains_phi=contains_phi, node_name=node_name)
+        self.settings.assert_llm_allowed(contains_phi=contains_phi, node_name=node_name)
         effective_bundle = bundle
         if (
             contains_phi
-            and not self._settings.is_local_provider()
-            and self._settings.llm_privacy_mode == "deidentified"
+            and not self.settings.is_local_provider()
+            and self.settings.llm_privacy_mode == "deidentified"
             and bundle.patient
         ):
             from trialmatch.privacy import redact_phi_text
@@ -163,16 +163,16 @@ class LLMGateway:
                 redacted.backend,
                 redacted.redactions,
             )
-        messages = effective_bundle.build_messages(self._settings)
+        messages = effective_bundle.build_messages(self.settings)
         bundle.slot_tokens.update(effective_bundle.slot_tokens)
-        model_name = self._model_for_tier(tier)
-        caller = self._caller or self._default_call
+        model_name = self.model_for_tier(tier)
+        caller = self.caller or self.default_call
 
         raw_text = ""
         async for attempt in AsyncRetrying(
-            stop=stop_after_attempt(max(1, self._settings.llm_max_retries)),
+            stop=stop_after_attempt(max(1, self.settings.llm_max_retries)),
             wait=wait_exponential_jitter(multiplier=0.1, max=4.0, jitter=0.1),
-            retry=retry_if_exception(_is_retryable),
+            retry=retry_if_exception(is_retryable),
             reraise=True,
         ):
             with attempt:
