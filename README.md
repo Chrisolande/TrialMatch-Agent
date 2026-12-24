@@ -1,6 +1,6 @@
 # ClinMatch
 
-[![CI](https://github.com/Chrisolande/ClinMatch/actions/workflows/ci.yml/badge.svg)](https://github.com/Chrisolande/ClinMatch/actions/workflows/ci.yml)
+[![CI](https://github.com/Chrisolande/TrialMatch-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Chrisolande/TrialMatch-Agent/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
 ![FastMCP](https://img.shields.io/badge/MCP-FastMCP-0ea5e9.svg)
 ![LangGraph](https://img.shields.io/badge/HITL-LangGraph-10b981.svg)
@@ -117,8 +117,8 @@ $$\text{pass}^k = \frac{1}{|T|} \sum_{t \in T} \mathbf{1}\!\left[\forall j \in \
 
 ### Option 1: Docker Compose (Fastest)
 ```bash
-git clone https://github.com/Chrisolande/ClinMatch.git
-cd ClinMatch
+git clone https://github.com/Chrisolande/TrialMatch-Agent.git
+cd TrialMatch-Agent
 docker compose up --build
 # Open http://localhost:8000 (supports instant Offline Demo Mode with zero keys)
 ```
