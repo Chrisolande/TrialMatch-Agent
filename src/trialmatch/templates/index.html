@@ -466,6 +466,7 @@
           };
           box.appendChild(btn);
         });
+        if (box.firstElementChild) box.firstElementChild.click();
       } catch {
         /* ignore preset load errors */
       }
